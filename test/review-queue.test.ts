@@ -11,6 +11,7 @@ function card(word: string): Card {
     word,
     translation: '-',
     example: '',
+    pronunciation: '',
     createdAt: now,
     schedule: { dueAt: now, intervalDays: 0, memory: null },
   };

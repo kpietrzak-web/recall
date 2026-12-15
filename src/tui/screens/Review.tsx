@@ -56,6 +56,7 @@ export function Review() {
         <Text bold color="yellow">
           {card.word}
         </Text>
+        {card.pronunciation && <Text dimColor>[{card.pronunciation}]</Text>}
       </Box>
 
       {phase === 'question' ? (
