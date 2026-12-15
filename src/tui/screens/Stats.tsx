@@ -1,15 +1,15 @@
 import { Box, Text, useInput } from 'ink';
-import { formatDayLabel, formatPercent } from '../../format.ts';
+import { formatPercent } from '../../format.ts';
 import { useDeckState } from '../app-context.tsx';
+import { DayBar, useMaxBarWidth } from '../components/DayBar.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
-
-const MAX_BAR = 40;
 
 export function Stats() {
   const { store, deck, navigate } = useDeckState();
   const now = new Date();
   const stats = store.deckStats(deck.id, now);
-  const busiestDay = Math.max(1, ...stats.dueNextWeek);
+  const maxBarWidth = useMaxBarWidth();
+  const busiestDay = Math.max(...stats.dueNextWeek);
 
   useInput((_input, key) => {
     if (key.escape || key.return) navigate('home');
@@ -29,13 +29,14 @@ export function Stats() {
       <Box flexDirection="column" marginTop={1}>
         <Text bold>Powtórki w najbliższym tygodniu</Text>
         {stats.dueNextWeek.map((count, day) => (
-          <Box key={day} gap={1}>
-            <Box width={14}>
-              <Text dimColor>{formatDayLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + day), now)}</Text>
-            </Box>
-            <Text color="cyan">{'■'.repeat(Math.round((count / busiestDay) * MAX_BAR))}</Text>
-            <Text>{count}</Text>
-          </Box>
+          <DayBar
+            key={day}
+            date={new Date(now.getFullYear(), now.getMonth(), now.getDate() + day)}
+            today={now}
+            count={count}
+            maxBarWidth={maxBarWidth}
+            scale={busiestDay}
+          />
         ))}
       </Box>
       <Text dimColor>Dalsze dni: Kalendarz powtórek w menu.</Text>
