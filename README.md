@@ -40,7 +40,8 @@ Strzałki i Enter wybierają, cyfry są skrótami, a Esc wraca do menu. Przy pie
 poprosi o założenie talii, np. „portugalski”.
 
 - **Powtórka:** widzisz słowo i możesz wpisać tłumaczenie, a program sprawdzi je bez względu na wielkość liter
-  i akcenty. Enter odsłania odpowiedź, potem oceniasz się klawiszem 0–5.
+  i akcenty. Kilka poprawnych tłumaczeń rozdziel `;`, `,` albo `/`, np. `hej, cześć (potocznie)`.
+  Dopiski w nawiasach nie są częścią odpowiedzi. Enter odsłania odpowiedź, potem oceniasz się klawiszem 0–5.
 - **Dodaj słowa:** formularz słowo → wymowa → tłumaczenie → przykład. Wymowa i przykład są opcjonalne. Enter przechodzi dalej i zapisuje, formularz
   zostaje otwarty na następne słowo.
 - **Przeglądaj słowa:** lista od najbliższej powtórki. Klawisz `x` usuwa słowo.
@@ -92,6 +93,9 @@ tylko datę następnej powtórki. Stan algorytmu jest zapisywany w bazie jako JS
 - **FSRS** (domyślny), przez bibliotekę [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs). Modeluje
   krzywą zapominania i ustawia powtórkę na dzień, w którym szansa przypomnienia spada do 90%. FSRS ma cztery
   przyciski, więc skala jest przekładana tak: 0–2 → Again, 3 → Hard, 4 → Good, 5 → Easy.
+  Odstępy rosną stopniowo, jak w Full Recall: pierwsza ocena daje najwyżej 2 dni (przy 4 najwyżej 1 dzień),
+  a każdy kolejny odstęp może być najwyżej 3 razy dłuższy od poprzedniego. Pięć piątek z rzędu daje więc
+  2, 6, 18, 54 i 162 dni (`src/scheduler/gradual-growth.ts`).
 - **SM-2**: klasyczny algorytm SuperMemo z 1987 roku, który sam używa skali 0–5. Jest prosty i przewidywalny.
 
 Talia ma jeden algorytm przypisany na stałe. Nowy algorytm dodajesz tak:

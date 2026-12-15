@@ -55,9 +55,27 @@ export class ReviewSession {
   }
 }
 
-/** Ignores case, surrounding spaces and accents, so "voce" matches "você". */
-export function isSameAnswer(typed: string, expected: string): boolean {
-  const normalize = (text: string) =>
-    text.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLocaleLowerCase('pl');
-  return normalize(typed) === normalize(expected);
+/**
+ * True when the typed answer matches any accepted translation.
+ * Ignores case, surrounding spaces and accents, so "voce" matches "você".
+ */
+export function isSameAnswer(typed: string, translation: string): boolean {
+  const answer = normalize(typed);
+  return acceptedAnswers(translation).some((accepted) => normalize(accepted) === answer);
+}
+
+/**
+ * Alternatives are separated by `;`, `,` or `/`; notes in parentheses are
+ * not part of the answer. "hej, cześć (potocznie)" accepts "hej" and "cześć".
+ */
+export function acceptedAnswers(translation: string): string[] {
+  return translation
+    .replace(/\([^)]*\)/g, '')
+    .split(/[;,/]/)
+    .map((answer) => answer.trim())
+    .filter((answer) => answer !== '');
+}
+
+function normalize(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLocaleLowerCase('pl');
 }
