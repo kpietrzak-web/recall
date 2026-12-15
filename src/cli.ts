@@ -1,12 +1,13 @@
-import * as ui from '@clack/prompts';
-import { Command, InvalidArgumentError, Option } from 'commander';
+#!/usr/bin/env node
+import { Command, Option } from 'commander';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { CURRENT_DECK_SETTING, defaultDatabasePath } from './config.ts';
+import { currentDeck, setCurrentDeck } from './decks.ts';
 import { exportCollection, ImportError, importCollection } from './exchange.ts';
-import { countWords, formatDate, formatInterval, formatPercent } from './format.ts';
-import { runReviewSession } from './review-session.ts';
-import { createScheduler, GRADE_LABELS, GRADES, SCHEDULER_NAMES, type SchedulerName } from './scheduler/index.ts';
+import { countWords, formatInterval, formatPercent } from './format.ts';
+import { createScheduler, SCHEDULER_NAMES, type SchedulerName } from './scheduler/index.ts';
 import { Store, type Deck, type WordFields } from './store.ts';
+import { startTui } from './tui/run.tsx';
 import { parseWordList } from './word-list.ts';
 
 /** An expected problem with a message for the user; printed without a stack trace. */
@@ -14,8 +15,12 @@ class CliError extends Error {}
 
 const program = new Command()
   .name('recall')
-  .description('Nauka słówek z powtórkami rozłożonymi w czasie (skala ocen 0–5).')
-  .option('--db <path>', 'plik bazy danych', defaultDatabasePath());
+  .description(
+    'Nauka słówek z powtórkami rozłożonymi w czasie (skala ocen 0–5).\n' +
+      'Uruchom bez polecenia, żeby otworzyć interaktywną aplikację.',
+  )
+  .option('--db <path>', 'plik bazy danych', defaultDatabasePath())
+  .action(() => withStore((store) => startTui(store)));
 
 function openStore(): Store {
   return new Store(program.opts<{ db: string }>().db);
@@ -31,19 +36,12 @@ async function withStore(work: (store: Store) => void | Promise<void>): Promise<
   }
 }
 
-/** The deck named by `--deck`, else the current deck, else the only deck there is. */
+/** The deck named by `--deck`, else the current one (the same deck the interactive app opens). */
 function resolveDeck(store: Store, name?: string): Deck {
-  const wanted = name ?? store.getSetting(CURRENT_DECK_SETTING);
-  if (wanted) {
-    const deck = store.findDeck(wanted);
-    if (!deck) throw new CliError(`Nie ma talii „${wanted}”. Zobacz: recall deck list`);
-    return deck;
-  }
-
-  const decks = store.listDecks();
-  if (decks.length === 1) return decks[0]!;
-  if (decks.length === 0) throw new CliError('Nie masz jeszcze talii. Załóż ją: recall deck create portugalski');
-  throw new CliError('Masz kilka talii. Wybierz jedną: recall deck use <nazwa> albo podaj --deck <nazwa>');
+  const deck = name ? store.findDeck(name) : currentDeck(store);
+  if (deck) return deck;
+  if (name) throw new CliError(`Nie ma talii „${name}”. Zobacz: recall deck list`);
+  throw new CliError('Nie masz jeszcze talii. Uruchom `recall` albo: recall deck create portugalski');
 }
 
 const deckOption = () => new Option('-d, --deck <name>', 'talia (domyślnie bieżąca)');
@@ -135,37 +133,9 @@ program
           return;
         }
 
-        await addInteractively(deck, addWord);
+        await startTui(store, 'add');
       }),
   );
-
-async function addInteractively(deck: Deck, addWord: (fields: WordFields) => boolean): Promise<void> {
-  ui.intro(`Dodawanie słów do talii „${deck.name}”. Puste słowo kończy.`);
-  let added = 0;
-
-  while (true) {
-    const word = await ui.text({ message: 'Słowo' });
-    if (ui.isCancel(word) || !word?.trim()) break;
-
-    const translation = await ui.text({
-      message: 'Tłumaczenie',
-      validate: (value) => (value?.trim() ? undefined : 'Tłumaczenie jest wymagane.'),
-    });
-    if (ui.isCancel(translation)) break;
-
-    const example = await ui.text({ message: 'Przykład (opcjonalnie)' });
-    if (ui.isCancel(example)) break;
-
-    const fields = { word: word.trim(), translation: translation.trim(), example: example?.trim() ?? '' };
-    if (addWord(fields)) {
-      added++;
-    } else {
-      ui.log.warn(`„${fields.word}” już jest w talii.`);
-    }
-  }
-
-  ui.outro(`Dodano ${countWords(added)}.`);
-}
 
 program
   .command('list')
@@ -186,29 +156,13 @@ program
 // ── Reviewing ──────────────────────────────────────────────────────────────
 
 program
-  .command('review', { isDefault: true })
-  .description('powtórka słów, które są do powtórzenia (domyślne polecenie)')
+  .command('review')
+  .description('otwórz od razu powtórkę')
   .addOption(deckOption())
-  .option('-n, --limit <count>', 'najwyżej tyle słów w tej sesji', parsePositiveInteger)
-  .action((options: { deck?: string; limit?: number }) =>
-    withStore(async (store) => {
-      const deck = resolveDeck(store, options.deck);
-      const scheduler = await createScheduler(deck.scheduler);
-
-      ui.intro(`Powtórka: ${deck.name}`);
-      const result = await runReviewSession({ store, scheduler, deck, limit: options.limit });
-
-      if (result.reviewed === 0 && !result.stoppedEarly) {
-        const [next] = store.listCards(deck.id);
-        ui.outro(next ? `Nic do powtórki. Następna: ${formatDate(next.schedule.dueAt)}.` : 'Talia jest pusta. Dodaj słowa: recall add');
-        return;
-      }
-
-      const grades = GRADES.filter((grade) => result.gradeCounts[grade] > 0)
-        .map((grade) => `${GRADE_LABELS[grade].name}: ${result.gradeCounts[grade]}`)
-        .join(', ');
-      const ending = result.stoppedEarly ? 'Przerwano.' : 'Koniec na dziś!';
-      ui.outro(`${ending} Powtórzono: ${result.reviewed}${grades ? ` (${grades})` : ''}.`);
+  .action((options: { deck?: string }) =>
+    withStore((store) => {
+      if (options.deck) setCurrentDeck(store, resolveDeck(store, options.deck));
+      return startTui(store, 'review');
     }),
   );
 
@@ -266,12 +220,6 @@ program
       );
     }),
   );
-
-function parsePositiveInteger(value: string): number {
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < 1) throw new InvalidArgumentError('Podaj dodatnią liczbę całkowitą.');
-  return number;
-}
 
 try {
   await program.parseAsync();
