@@ -97,6 +97,18 @@ describe('interactive app', () => {
     expect(store.listReviews(store.listCards(deck.id)[0]!.id)).toMatchObject([{ grade: 5 }]);
   });
 
+  it('grades 4 when Enter is pressed on the answer', async () => {
+    const { store, deck } = storeWithDeck([['olá', 'cześć']]);
+    const app = startApp(store, 'review');
+
+    await press(app, ENTER);
+    expect(app.lastFrame()).toContain('← Enter');
+
+    await press(app, ENTER);
+    expect(app.lastFrame()).toContain('Koniec na teraz');
+    expect(store.listReviews(store.listCards(deck.id)[0]!.id)).toMatchObject([{ grade: 4 }]);
+  });
+
   it('shows how many words are due on upcoming days', async () => {
     const { store, deck } = storeWithDeck([['olá', 'cześć']]);
     const tomorrow = new Date();
