@@ -37,13 +37,15 @@ export function Forecast() {
         W ciągu 7 dni: <Text bold>{countWords(sumOfFirst(7))}</Text>, w ciągu 30 dni:{' '}
         <Text bold>{countWords(sumOfFirst(30))}</Text>
       </Text>
-      <Text dimColor>Dziś obejmuje też zaległe słowa. Nowe powtórki dojdą, gdy będziesz powtarzać.</Text>
+      <Text dimColor>Pierwszy dzień (dzisiejszy) obejmuje też zaległe słowa. Nowe powtórki dojdą, gdy będziesz powtarzać.</Text>
 
       <Box flexDirection="column" marginTop={1}>
-        {visible.map(({ date, count }) => (
+        {visible.map(({ date, count }, index) => (
           <Box key={date.getTime()} gap={1}>
             <Box width={14}>
-              <Text dimColor={count === 0}>{formatDayLabel(date, now)}</Text>
+              <Text dimColor={count === 0} bold={firstVisible + index === 0}>
+                {formatDayLabel(date, now)}
+              </Text>
             </Box>
             <Text color="cyan">{'■'.repeat(Math.round((count / busiestVisibleDay) * MAX_BAR))}</Text>
             <Text dimColor={count === 0}>{count}</Text>

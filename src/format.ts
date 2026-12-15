@@ -19,17 +19,8 @@ export function formatInterval(days: number): string {
   return `za ${String(years).replace('.', ',')} ${unit}`;
 }
 
-/** "dziś", "jutro", "pojutrze", then e.g. "śr. 18.12" (with the year once it changes). */
+/** A calendar day such as "pt. 18.12"; the year is added once it differs from `today`'s. */
 export function formatDayLabel(date: Date, today: Date): string {
-  const offset = Math.round(
-    (new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() -
-      new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /
-      86_400_000,
-  );
-  if (offset === 0) return 'dziś';
-  if (offset === 1) return 'jutro';
-  if (offset === 2) return 'pojutrze';
-
   const weekday = date.toLocaleDateString('pl-PL', { weekday: 'short' });
   const day = String(date.getDate()).padStart(2, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
