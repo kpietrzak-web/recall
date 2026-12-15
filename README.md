@@ -6,41 +6,58 @@ zamiast sieci neuronowej, a dane trzymane lokalnie w SQLite.
 
 ## Wymagania
 
-- Node.js 24 lub nowszy. Node uruchamia pliki TypeScript bezpośrednio, więc nie ma kroku budowania.
+- Node.js 24 lub nowszy.
 
 ## Instalacja
 
 ```sh
-npm install
-npm link        # opcjonalnie: polecenie `recall` dostępne w całym systemie
+npm install     # instaluje zależności i od razu buduje aplikację
+npm link        # polecenie `recall` dostępne w całym systemie
 ```
 
-Bez `npm link` zamiast `recall` wpisuj `node bin/recall.js` (albo `npm start --`).
+## Użycie
 
-## Szybki start
+Wpisz `recall` i dalej korzystasz z interaktywnej aplikacji w terminalu, tak jak z Claude Code.
+Nie trzeba znać żadnych poleceń:
 
-```sh
-recall deck create portugalski          # pierwsza talia staje się bieżącą
-recall add obrigado dziękuję -e "Muito obrigado!"
-recall add                              # dodawanie słów po kolei, pusty wiersz kończy
-recall                                  # powtórka (to samo co `recall review`)
-recall stats
+```
+ ╭────────────────────────────────────────────────────────────╮
+ │ recall · Menu                         talia: portugalski   │
+ ╰────────────────────────────────────────────────────────────╯
+
+  ❯ 1 Powtórka           12 do powtórki
+    2 Dodaj słowa
+    3 Przeglądaj słowa   240 słów
+    4 Statystyki
+    5 Talie              bieżąca: portugalski
+    6 Eksport i import
+    q Wyjście
+
+  ↑↓ wybór  Enter otwórz  1–6 skrót  q wyjście
 ```
 
-## Polecenia
+Strzałki i Enter wybierają, cyfry są skrótami, a Esc wraca do menu. Przy pierwszym uruchomieniu aplikacja
+poprosi o założenie talii, np. „portugalski”.
+
+- **Powtórka:** widzisz słowo i możesz wpisać tłumaczenie, a program sprawdzi je bez względu na wielkość liter
+  i akcenty. Enter odsłania odpowiedź, potem oceniasz się klawiszem 0–5.
+- **Dodaj słowa:** formularz słowo → tłumaczenie → przykład. Enter przechodzi dalej i zapisuje, formularz
+  zostaje otwarty na następne słowo.
+- **Przeglądaj słowa:** lista od najbliższej powtórki. Klawisz `x` usuwa słowo.
+- **Statystyki:** liczba słów, zaległości, skuteczność z ostatnich 30 dni i plan powtórek na tydzień.
+- **Talie:** przełączanie talii (np. osobna na każdy język) i zakładanie nowych.
+- **Eksport i import:** kopia zapasowa wszystkich talii z historią w pliku JSON.
+
+### Polecenia (opcjonalnie, np. do skryptów)
 
 | Polecenie | Co robi |
 |---|---|
-| `recall deck create <nazwa> [-a fsrs\|sm2]` | Zakłada talię, np. jedną na każdy język. Domyślny algorytm to FSRS. |
-| `recall deck list` | Pokazuje talie. Bieżąca jest oznaczona `*`. |
-| `recall deck use <nazwa>` | Ustawia bieżącą talię. |
-| `recall add [słowo] [tłumaczenie] [-e przykład]` | Dodaje słowo. Bez argumentów pyta o nie po kolei. |
+| `recall review` / `recall add` | Otwiera aplikację od razu na powtórce / dodawaniu słów. |
+| `recall add <słowo> <tłumaczenie> [-e przykład]` | Dodaje jedno słowo bez otwierania aplikacji. |
 | `recall add -f slowa.tsv` | Dodaje wiele słów z pliku: `słowo<TAB>tłumaczenie<TAB>przykład`, jedno w wierszu. |
-| `recall review [-n 20]` | Uruchamia powtórkę, opcjonalnie z limitem słów na sesję. |
-| `recall list` | Pokazuje słowa w kolejności najbliższej powtórki. |
-| `recall stats` | Pokazuje liczbę słów, zaległości, skuteczność z ostatnich 30 dni i plan na tydzień. |
-| `recall export plik.json` | Zapisuje wszystkie talie z harmonogramem i historią ocen. |
-| `recall import plik.json` | Wczytuje eksport. Słowa, które już są w talii, zostają pominięte. |
+| `recall deck create <nazwa> [-a fsrs\|sm2]`, `deck list`, `deck use <nazwa>` | Zarządza taliami. |
+| `recall list`, `recall stats` | Wypisuje słowa / statystyki. |
+| `recall export plik.json`, `recall import plik.json` | Robi kopię zapasową i ją przywraca. |
 
 Każde polecenie przyjmuje `--deck <nazwa>`, żeby działać na innej niż bieżąca talii.
 
@@ -58,7 +75,7 @@ Zobaczysz słowo. Wpisz tłumaczenie albo naciśnij Enter, żeby odsłonić odpo
 | 0 Pustka | nic nie pamiętam | słowo wraca za kilka minut |
 
 Słowo, które wraca za kilka minut, pojawi się jeszcze w tej samej sesji. (W talii z algorytmem SM-2
-zapomniane słowo wraca następnego dnia). Ctrl+C przerywa powtórkę.
+zapomniane słowo wraca następnego dnia). Esc przerywa powtórkę.
 Oceny zapisane do tej chwili zostają w bazie.
 
 ## Algorytmy
@@ -86,7 +103,9 @@ Kopia zapasowa to `recall export backup.json` albo po prostu kopia pliku bazy.
 ## Rozwój
 
 ```sh
-npm test            # testy (vitest)
+npm run build       # kompilacja do dist/
+npm start           # zbuduj i uruchom
+npm test            # testy (vitest + ink-testing-library)
 npm run typecheck   # sprawdzenie typów (tsc)
 ```
 
@@ -94,13 +113,19 @@ Struktura:
 
 ```
 src/
-  cli.ts             polecenia (commander)
-  review-session.ts  interaktywna powtórka (@clack/prompts)
+  cli.ts             punkt wejścia: bez polecenia otwiera aplikację, z poleceniem działa jak zwykłe CLI
+  tui/               interaktywna aplikacja (Ink, czyli React w terminalu)
+    App.tsx          ramka i przełączanie ekranów
+    app-context.tsx  wspólny stan: baza, bieżąca talia, bieżący ekran
+    screens/         ekrany: menu, powtórka, dodawanie, słowa, statystyki, talie, eksport/import
+    components/      menu, pole tekstowe, podpowiedzi klawiszy, formularz nowej talii
+  review-session.ts  logika sesji powtórki, niezależna od interfejsu
   review-queue.ts    kolejka sesji: zapomniane słowa wracają na koniec
   store.ts           SQLite (node:sqlite): talie, karty, historia ocen, ustawienia
+  decks.ts           wybór bieżącej talii
   exchange.ts        eksport i import JSON
   word-list.ts       import listy słów z pliku TSV
   format.ts          polskie formy: „za 3 dni”, „5 słów”
   scheduler/         algorytmy: interfejs, skala ocen, FSRS, SM-2
-test/                testy jednostkowe
+test/                testy jednostkowe i testy ekranów
 ```

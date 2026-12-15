@@ -1,83 +1,58 @@
-import * as ui from '@clack/prompts';
-import { styleText } from 'node:util';
-import { formatInterval } from './format.ts';
 import { ReviewQueue } from './review-queue.ts';
-import { GRADE_LABELS, GRADES, type Grade, type Scheduler } from './scheduler/index.ts';
+import { GRADES, type Grade, type Schedule, type Scheduler } from './scheduler/index.ts';
 import type { Card, Deck, Store } from './store.ts';
 
-export interface ReviewSessionOptions {
-  store: Store;
-  scheduler: Scheduler;
-  deck: Deck;
-  limit?: number;
+export interface GradeOutcome {
+  schedule: Schedule;
+  /** True when the word will be shown again later in this session. */
+  comesBack: boolean;
 }
 
-export interface ReviewSessionResult {
-  reviewed: number;
-  gradeCounts: Record<Grade, number>;
-  stoppedEarly: boolean;
-}
+/**
+ * One sitting of reviews: which word is up, grading it, and the tally.
+ * Knows nothing about the screen, so the UI only has to display it.
+ */
+export class ReviewSession {
+  readonly gradeCounts: Record<Grade, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  private readonly store: Store;
+  private readonly scheduler: Scheduler;
+  private readonly queue: ReviewQueue;
+  private currentCard: Card | undefined;
 
-/** Shows due words one by one, asks for a 0–5 grade and saves the new schedule. */
-export async function runReviewSession(options: ReviewSessionOptions): Promise<ReviewSessionResult> {
-  const { store, scheduler, deck, limit } = options;
-  const queue = new ReviewQueue(store.dueCards(deck.id, new Date(), limit));
-  const result: ReviewSessionResult = {
-    reviewed: 0,
-    gradeCounts: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-    stoppedEarly: false,
-  };
-
-  for (let card = queue.next(); card; card = queue.next()) {
-    const grade = await askForGrade(card, queue.remaining);
-    if (grade === undefined) {
-      result.stoppedEarly = true;
-      break;
-    }
-
-    const now = new Date();
-    const schedule = scheduler.review(card.schedule, grade, now);
-    store.recordReview(card.id, grade, schedule, now);
-    result.reviewed++;
-    result.gradeCounts[grade]++;
-
-    const comesBack = queue.requeueIfDueSoon(card, schedule, now);
-    ui.log.info(comesBack ? 'Wróci jeszcze w tej sesji.' : `Następna powtórka ${formatInterval(schedule.intervalDays)}.`);
+  constructor(store: Store, scheduler: Scheduler, deck: Deck, limit?: number, now = new Date()) {
+    this.store = store;
+    this.scheduler = scheduler;
+    this.queue = new ReviewQueue(store.dueCards(deck.id, now, limit));
+    this.currentCard = this.queue.next();
   }
 
-  return result;
-}
-
-/** Returns undefined when the user cancels with Ctrl+C or Esc. */
-async function askForGrade(card: Card, remainingAfterThis: number): Promise<Grade | undefined> {
-  const answer = await ui.text({
-    message: `${card.word}  ${styleText('dim', `(zostało jeszcze ${remainingAfterThis})`)}`,
-    placeholder: 'wpisz tłumaczenie albo naciśnij Enter, żeby zobaczyć odpowiedź',
-  });
-  if (ui.isCancel(answer)) return undefined;
-
-  ui.note(revealText(card, answer ?? ''), 'Odpowiedź');
-
-  const choice = await ui.selectKey({
-    message: 'Jak dobrze pamiętałeś? (naciśnij 0–5)',
-    options: GRADES.map((grade) => ({
-      value: String(grade),
-      label: `${grade} ${GRADE_LABELS[grade].name}`,
-      hint: GRADE_LABELS[grade].hint,
-    })),
-  });
-  if (ui.isCancel(choice)) return undefined;
-
-  return Number(choice) as Grade;
-}
-
-function revealText(card: Card, typedAnswer: string): string {
-  const lines = [card.translation];
-  if (card.example) lines.push('', styleText('italic', card.example));
-  if (typedAnswer.trim()) {
-    lines.push('', isSameAnswer(typedAnswer, card.translation) ? '✓ zgadza się' : `Twoja odpowiedź: ${typedAnswer}`);
+  /** The word to show now; undefined once the session is over. */
+  get current(): Card | undefined {
+    return this.currentCard;
   }
-  return lines.join('\n');
+
+  /** Words still waiting after the current one. */
+  get remaining(): number {
+    return this.queue.remaining;
+  }
+
+  get reviewed(): number {
+    return GRADES.reduce<number>((sum, grade) => sum + this.gradeCounts[grade], 0);
+  }
+
+  /** Saves the grade for the current word and moves on to the next one. */
+  grade(grade: Grade, now = new Date()): GradeOutcome {
+    const card = this.currentCard;
+    if (!card) throw new Error('No word to grade: the session is over.');
+
+    const schedule = this.scheduler.review(card.schedule, grade, now);
+    this.store.recordReview(card.id, grade, schedule, now);
+    this.gradeCounts[grade]++;
+
+    const comesBack = this.queue.requeueIfDueSoon(card, schedule, now);
+    this.currentCard = this.queue.next();
+    return { schedule, comesBack };
+  }
 }
 
 /** Ignores case, surrounding spaces and accents, so "voce" matches "você". */

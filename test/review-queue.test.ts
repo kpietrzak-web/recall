@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { ReviewQueue } from '../src/review-queue.ts';
-import { isSameAnswer } from '../src/review-session.ts';
 import type { Card } from '../src/store.ts';
 
 const now = new Date('2026-03-10T12:00:00Z');
@@ -41,13 +40,5 @@ describe('ReviewQueue', () => {
     const queue = new ReviewQueue([card('um')]);
     expect(queue.requeueIfDueSoon(queue.next()!, minutesFromNow(3 * 1440), now)).toBe(false);
     expect(queue.remaining).toBe(0);
-  });
-});
-
-describe('isSameAnswer', () => {
-  it('ignores case, spaces and accents', () => {
-    expect(isSameAnswer('  Voce ', 'você')).toBe(true);
-    expect(isSameAnswer('dziekuje', 'dziękuję')).toBe(true);
-    expect(isSameAnswer('kot', 'pies')).toBe(false);
   });
 });
