@@ -16,11 +16,10 @@ describe('formatInterval', () => {
 });
 
 describe('formatDayLabel', () => {
-  it('names the nearest days and dates the rest', () => {
+  it('shows the weekday and date, with the year only when it changes', () => {
     const today = new Date(2026, 11, 15, 16, 30);
-    expect(formatDayLabel(new Date(2026, 11, 15), today)).toBe('dziś');
-    expect(formatDayLabel(new Date(2026, 11, 16), today)).toBe('jutro');
-    expect(formatDayLabel(new Date(2026, 11, 17), today)).toBe('pojutrze');
+    expect(formatDayLabel(new Date(2026, 11, 15), today)).toBe('wt. 15.12');
+    expect(formatDayLabel(new Date(2026, 11, 16), today)).toBe('śr. 16.12');
     expect(formatDayLabel(new Date(2026, 11, 18), today)).toBe('pt. 18.12');
     expect(formatDayLabel(new Date(2027, 0, 4), today)).toBe('pon. 04.01.2027');
   });

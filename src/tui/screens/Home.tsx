@@ -1,5 +1,5 @@
 import { Box, useApp, useInput } from 'ink';
-import { countWords } from '../../format.ts';
+import { countWords, formatDayLabel } from '../../format.ts';
 import { useDeckState, type Screen } from '../app-context.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
 import { Menu, type MenuItem } from '../components/Menu.tsx';
@@ -9,7 +9,9 @@ type Choice = Screen | 'quit';
 export function Home() {
   const { store, deck, navigate } = useDeckState();
   const { exit } = useApp();
-  const stats = store.deckStats(deck.id, new Date());
+  const now = new Date();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const stats = store.deckStats(deck.id, now);
 
   useInput((input, key) => {
     if (key.escape) exit();
@@ -20,7 +22,7 @@ export function Home() {
     { value: 'add', shortcut: '2', label: 'Dodaj słowa' },
     { value: 'words', shortcut: '3', label: 'Przeglądaj słowa', hint: countWords(stats.cardCount) },
     { value: 'stats', shortcut: '4', label: 'Statystyki' },
-    { value: 'forecast', shortcut: '5', label: 'Kalendarz powtórek', hint: `jutro: ${stats.dueNextWeek[1] ?? 0}` },
+    { value: 'forecast', shortcut: '5', label: 'Kalendarz powtórek', hint: `${formatDayLabel(tomorrow, now)}: ${stats.dueNextWeek[1] ?? 0}` },
     { value: 'decks', shortcut: '6', label: 'Talie', hint: `bieżąca: ${deck.name}` },
     { value: 'transfer', shortcut: '7', label: 'Eksport i import' },
     { value: 'quit', shortcut: 'q', label: 'Wyjście' },

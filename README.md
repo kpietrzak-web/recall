@@ -29,7 +29,7 @@ Nie trzeba znać żadnych poleceń:
     2 Dodaj słowa
     3 Przeglądaj słowa   240 słów
     4 Statystyki
-    5 Kalendarz powtórek jutro: 20
+    5 Kalendarz powtórek śr. 16.12: 20
     6 Talie              bieżąca: portugalski
     7 Eksport i import
     q Wyjście
@@ -47,7 +47,7 @@ poprosi o założenie talii, np. „portugalski”.
   zostaje otwarty na następne słowo.
 - **Przeglądaj słowa:** lista od najbliższej powtórki. Klawisz `x` usuwa słowo.
 - **Statystyki:** liczba słów, zaległości, skuteczność z ostatnich 30 dni i plan powtórek na tydzień.
-- **Kalendarz powtórek:** ile słów będzie do powtórki każdego dnia (dziś, jutro, pojutrze, pt. 18.12…),
+- **Kalendarz powtórek:** ile słów będzie do powtórki każdego dnia (z datami: wt. 15.12, śr. 16.12…),
   przewijany na rok do przodu, z podsumowaniem na 7 i 30 dni.
 - **Talie:** przełączanie talii (np. osobna na każdy język) i zakładanie nowych.
 - **Eksport i import:** kopia zapasowa wszystkich talii z historią w pliku JSON.
