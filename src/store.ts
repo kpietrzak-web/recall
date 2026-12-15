@@ -169,6 +169,16 @@ export class Store {
     ).map(toCard);
   }
 
+  deleteCard(cardId: number): void {
+    this.db.prepare('DELETE FROM cards WHERE id = ?').run(cardId);
+  }
+
+  /** When the next word in the deck falls due, or undefined for an empty deck. */
+  nextDueAt(deckId: number): Date | undefined {
+    const row = this.one<{ due_at: string }>('SELECT MIN(due_at) AS due_at FROM cards WHERE deck_id = ?', deckId);
+    return row?.due_at ? new Date(row.due_at) : undefined;
+  }
+
   // ── Reviews ──────────────────────────────────────────────────────────────
 
   /** Saves the grade and the card's new schedule together. */
