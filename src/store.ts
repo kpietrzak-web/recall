@@ -1,0 +1,340 @@
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import type { Grade, Json, Schedule, SchedulerName } from './scheduler/index.ts';
+
+export interface Deck {
+  id: number;
+  name: string;
+  scheduler: SchedulerName;
+  createdAt: Date;
+}
+
+export interface DeckSummary extends Deck {
+  cardCount: number;
+  dueCount: number;
+}
+
+export interface WordFields {
+  word: string;
+  translation: string;
+  example: string;
+}
+
+export interface Card extends WordFields {
+  id: number;
+  deckId: number;
+  createdAt: Date;
+  schedule: Schedule;
+}
+
+export interface Review {
+  grade: Grade;
+  reviewedAt: Date;
+  intervalDays: number;
+}
+
+export interface DeckStats {
+  cardCount: number;
+  dueNow: number;
+  neverReviewed: number;
+  reviewedToday: number;
+  /** Share of reviews in the last 30 days graded 3 or higher; null with no reviews. */
+  recentRecallRate: number | null;
+  /** How many cards fall due on each of the next 7 days (index 0 = today). */
+  dueNextWeek: number[];
+}
+
+/**
+ * Everything the app keeps, in a single SQLite file.
+ *
+ * Dates are stored as ISO 8601 strings in UTC, so they sort correctly as text.
+ * A card's scheduler memory is stored as JSON and never interpreted here.
+ */
+export class Store {
+  private readonly db: DatabaseSync;
+
+  constructor(path: string) {
+    if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+    this.db = new DatabaseSync(path);
+    this.db.exec('PRAGMA foreign_keys = ON');
+    migrate(this.db);
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  /** Runs `work` atomically: either all of its writes land or none do. */
+  transaction<T>(work: () => T): T {
+    this.db.exec('BEGIN');
+    try {
+      const result = work();
+      this.db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  /** Typed shorthands for queries; the row types mirror the schema below. */
+  private one<Row>(sql: string, ...params: SQLInputValue[]): Row | undefined {
+    return this.db.prepare(sql).get(...params) as unknown as Row | undefined;
+  }
+
+  private many<Row>(sql: string, ...params: SQLInputValue[]): Row[] {
+    return this.db.prepare(sql).all(...params) as unknown as Row[];
+  }
+
+  // ── Decks ────────────────────────────────────────────────────────────────
+
+  createDeck(name: string, scheduler: SchedulerName, createdAt = new Date()): Deck {
+    const { id } = this.db
+      .prepare('INSERT INTO decks (name, scheduler, created_at) VALUES (?, ?, ?) RETURNING id')
+      .get(name, scheduler, createdAt.toISOString()) as { id: number };
+    return { id, name, scheduler, createdAt };
+  }
+
+  findDeck(name: string): Deck | undefined {
+    const row = this.one<DeckRow>('SELECT * FROM decks WHERE name = ?', name);
+    return row ? toDeck(row) : undefined;
+  }
+
+  listDecks(now = new Date()): DeckSummary[] {
+    const rows = this.many<DeckRow & { card_count: number; due_count: number }>(
+      `SELECT decks.*,
+              COUNT(cards.id) AS card_count,
+              COUNT(CASE WHEN cards.due_at <= ? THEN 1 END) AS due_count
+       FROM decks LEFT JOIN cards ON cards.deck_id = decks.id
+       GROUP BY decks.id
+       ORDER BY decks.name`,
+      now.toISOString(),
+    );
+
+    return rows.map((row) => ({
+      ...toDeck(row),
+      cardCount: row.card_count,
+      dueCount: row.due_count,
+    }));
+  }
+
+  getSetting(key: string): string | undefined {
+    const row = this.db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+    return (row as { value: string } | undefined)?.value;
+  }
+
+  setSetting(key: string, value: string): void {
+    this.db
+      .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
+      .run(key, value);
+  }
+
+  // ── Cards ────────────────────────────────────────────────────────────────
+
+  addCard(deckId: number, fields: WordFields, schedule: Schedule, createdAt = new Date()): Card {
+    const { id } = this.db
+      .prepare(
+        `INSERT INTO cards (deck_id, word, translation, example, created_at, due_at, interval_days, memory)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      )
+      .get(
+        deckId,
+        fields.word,
+        fields.translation,
+        fields.example,
+        createdAt.toISOString(),
+        schedule.dueAt.toISOString(),
+        schedule.intervalDays,
+        JSON.stringify(schedule.memory),
+      ) as { id: number };
+    return { id, deckId, ...fields, createdAt, schedule };
+  }
+
+  hasWord(deckId: number, word: string): boolean {
+    return this.db.prepare('SELECT 1 FROM cards WHERE deck_id = ? AND word = ?').get(deckId, word) !== undefined;
+  }
+
+  listCards(deckId: number): Card[] {
+    return this.many<CardRow>('SELECT * FROM cards WHERE deck_id = ? ORDER BY due_at', deckId).map(toCard);
+  }
+
+  /** Cards due at `now`, most overdue first. */
+  dueCards(deckId: number, now: Date, limit = Number.MAX_SAFE_INTEGER): Card[] {
+    return this.many<CardRow>(
+      'SELECT * FROM cards WHERE deck_id = ? AND due_at <= ? ORDER BY due_at LIMIT ?',
+      deckId,
+      now.toISOString(),
+      limit,
+    ).map(toCard);
+  }
+
+  // ── Reviews ──────────────────────────────────────────────────────────────
+
+  /** Saves the grade and the card's new schedule together. */
+  recordReview(cardId: number, grade: Grade, schedule: Schedule, reviewedAt: Date): void {
+    this.transaction(() => {
+      this.db
+        .prepare('UPDATE cards SET due_at = ?, interval_days = ?, memory = ? WHERE id = ?')
+        .run(schedule.dueAt.toISOString(), schedule.intervalDays, JSON.stringify(schedule.memory), cardId);
+      this.insertReview(cardId, { grade, reviewedAt, intervalDays: schedule.intervalDays });
+    });
+  }
+
+  insertReview(cardId: number, review: Review): void {
+    this.db
+      .prepare('INSERT INTO reviews (card_id, grade, reviewed_at, interval_days) VALUES (?, ?, ?, ?)')
+      .run(cardId, review.grade, review.reviewedAt.toISOString(), review.intervalDays);
+  }
+
+  listReviews(cardId: number): Review[] {
+    const rows = this.db
+      .prepare('SELECT grade, reviewed_at, interval_days FROM reviews WHERE card_id = ? ORDER BY reviewed_at')
+      .all(cardId) as Array<{ grade: Grade; reviewed_at: string; interval_days: number }>;
+    return rows.map((row) => ({
+      grade: row.grade,
+      reviewedAt: new Date(row.reviewed_at),
+      intervalDays: row.interval_days,
+    }));
+  }
+
+  // ── Statistics ───────────────────────────────────────────────────────────
+
+  deckStats(deckId: number, now: Date): DeckStats {
+    const startOfToday = startOfLocalDay(now);
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const cards = this.db
+      .prepare(
+        `SELECT COUNT(*) AS card_count,
+                COUNT(CASE WHEN due_at <= ? THEN 1 END) AS due_now,
+                COUNT(CASE WHEN NOT EXISTS (SELECT 1 FROM reviews WHERE reviews.card_id = cards.id) THEN 1 END) AS never_reviewed
+         FROM cards WHERE deck_id = ?`,
+      )
+      .get(now.toISOString(), deckId) as { card_count: number; due_now: number; never_reviewed: number };
+
+    const reviews = this.db
+      .prepare(
+        `SELECT COUNT(CASE WHEN reviewed_at >= ? THEN 1 END) AS today,
+                COUNT(*) AS recent,
+                COUNT(CASE WHEN grade >= 3 THEN 1 END) AS recalled
+         FROM reviews JOIN cards ON cards.id = reviews.card_id
+         WHERE cards.deck_id = ? AND reviewed_at >= ?`,
+      )
+      .get(startOfToday.toISOString(), deckId, monthAgo.toISOString()) as {
+      today: number;
+      recent: number;
+      recalled: number;
+    };
+
+    const dueNextWeek = Array.from({ length: 7 }, (_, day) => {
+      const endOfDay = startOfLocalDay(now, day + 1);
+      const from = day === 0 ? new Date(0) : startOfLocalDay(now, day);
+      const { count } = this.db
+        .prepare('SELECT COUNT(*) AS count FROM cards WHERE deck_id = ? AND due_at >= ? AND due_at < ?')
+        .get(deckId, from.toISOString(), endOfDay.toISOString()) as { count: number };
+      return count;
+    });
+
+    return {
+      cardCount: cards.card_count,
+      dueNow: cards.due_now,
+      neverReviewed: cards.never_reviewed,
+      reviewedToday: reviews.today,
+      recentRecallRate: reviews.recent === 0 ? null : reviews.recalled / reviews.recent,
+      dueNextWeek,
+    };
+  }
+}
+
+// ── Schema ───────────────────────────────────────────────────────────────
+
+/** Each entry upgrades the schema by one version; never edit an entry once released. */
+const MIGRATIONS = [
+  `CREATE TABLE decks (
+     id         INTEGER PRIMARY KEY,
+     name       TEXT NOT NULL UNIQUE,
+     scheduler  TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   );
+   CREATE TABLE cards (
+     id            INTEGER PRIMARY KEY,
+     deck_id       INTEGER NOT NULL REFERENCES decks (id) ON DELETE CASCADE,
+     word          TEXT NOT NULL,
+     translation   TEXT NOT NULL,
+     example       TEXT NOT NULL DEFAULT '',
+     created_at    TEXT NOT NULL,
+     due_at        TEXT NOT NULL,
+     interval_days REAL NOT NULL,
+     memory        TEXT NOT NULL,
+     UNIQUE (deck_id, word)
+   );
+   CREATE INDEX cards_by_due_date ON cards (deck_id, due_at);
+   CREATE TABLE reviews (
+     id            INTEGER PRIMARY KEY,
+     card_id       INTEGER NOT NULL REFERENCES cards (id) ON DELETE CASCADE,
+     grade         INTEGER NOT NULL CHECK (grade BETWEEN 0 AND 5),
+     reviewed_at   TEXT NOT NULL,
+     interval_days REAL NOT NULL
+   );
+   CREATE INDEX reviews_by_card ON reviews (card_id, reviewed_at);
+   CREATE TABLE settings (
+     key   TEXT PRIMARY KEY,
+     value TEXT NOT NULL
+   );`,
+];
+
+function migrate(db: DatabaseSync): void {
+  const { user_version: current } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  MIGRATIONS.slice(current).forEach((sql, index) => {
+    db.exec('BEGIN');
+    db.exec(sql);
+    db.exec(`PRAGMA user_version = ${current + index + 1}`);
+    db.exec('COMMIT');
+  });
+}
+
+// ── Row mapping ──────────────────────────────────────────────────────────
+
+interface DeckRow {
+  id: number;
+  name: string;
+  scheduler: SchedulerName;
+  created_at: string;
+}
+
+interface CardRow {
+  id: number;
+  deck_id: number;
+  word: string;
+  translation: string;
+  example: string;
+  created_at: string;
+  due_at: string;
+  interval_days: number;
+  memory: string;
+}
+
+function toDeck(row: DeckRow): Deck {
+  return { id: row.id, name: row.name, scheduler: row.scheduler, createdAt: new Date(row.created_at) };
+}
+
+function toCard(row: CardRow): Card {
+  return {
+    id: row.id,
+    deckId: row.deck_id,
+    word: row.word,
+    translation: row.translation,
+    example: row.example,
+    createdAt: new Date(row.created_at),
+    schedule: {
+      dueAt: new Date(row.due_at),
+      intervalDays: row.interval_days,
+      memory: JSON.parse(row.memory) as Json,
+    },
+  };
+}
+
+function startOfLocalDay(date: Date, plusDays = 0): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + plusDays);
+}
