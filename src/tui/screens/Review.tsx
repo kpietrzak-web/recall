@@ -3,11 +3,14 @@ import TextInput from 'ink-text-input';
 import { useState } from 'react';
 import { formatDate, formatInterval } from '../../format.ts';
 import { isSameAnswer, ReviewSession } from '../../review-session.ts';
-import { GRADE_LABELS, GRADES, isGrade } from '../../scheduler/index.ts';
+import { type Grade, GRADE_LABELS, GRADES, isGrade } from '../../scheduler/index.ts';
 import { useDeckState } from '../app-context.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
 
 type Phase = 'question' | 'answer';
+
+/** The grade Enter gives on the answer screen: the usual "I knew it". */
+const ENTER_GRADE: Grade = 4;
 
 export function Review() {
   const { store, deck, scheduler, navigate, refresh } = useDeckState();
@@ -30,8 +33,8 @@ export function Review() {
     }
     if (phase !== 'answer') return;
 
-    const grade = Number(input);
-    if (input !== '' && isGrade(grade)) {
+    const grade = key.return ? ENTER_GRADE : Number(input);
+    if ((key.return || input !== '') && isGrade(grade)) {
       const { schedule, comesBack } = session.grade(grade);
       setLastOutcome(
         `„${card.word}”: ${comesBack ? 'wróci jeszcze w tej sesji' : `następna powtórka ${formatInterval(schedule.intervalDays)}`}`,
@@ -92,10 +95,11 @@ export function Review() {
                   {grade}
                 </Text>{' '}
                 {GRADE_LABELS[grade].name} <Text dimColor>— {GRADE_LABELS[grade].hint}</Text>
+                {grade === ENTER_GRADE && <Text color="cyan"> ← Enter</Text>}
               </Text>
             ))}
           </Box>
-          <KeyHints hints={[['0–5', 'oceń'], ['Esc', 'zakończ']]} />
+          <KeyHints hints={[['0–5', 'oceń'], ['Enter', `ocena ${ENTER_GRADE}`], ['Esc', 'zakończ']]} />
         </>
       )}
     </Box>

@@ -42,7 +42,7 @@ poprosi o założenie talii, np. „portugalski”.
 
 - **Powtórka:** widzisz słowo i możesz wpisać tłumaczenie, a program sprawdzi je bez względu na wielkość liter
   i akcenty. Kilka poprawnych tłumaczeń rozdziel `;`, `,` albo `/`, np. `hej, cześć (potocznie)`.
-  Dopiski w nawiasach nie są częścią odpowiedzi. Enter odsłania odpowiedź, potem oceniasz się klawiszem 0–5.
+  Dopiski w nawiasach nie są częścią odpowiedzi. Enter odsłania odpowiedź, potem oceniasz się klawiszem 0–5. Enter na ekranie odpowiedzi to ocena 4 (Dobrze).
 - **Dodaj słowa:** formularz słowo → wymowa → tłumaczenie → przykład. Wymowa i przykład są opcjonalne. Enter przechodzi dalej i zapisuje, formularz
   zostaje otwarty na następne słowo.
 - **Przeglądaj słowa:** lista od najbliższej powtórki. Klawisz `x` usuwa słowo.
@@ -68,7 +68,7 @@ Każde polecenie przyjmuje `--deck <nazwa>`, żeby działać na innej niż bież
 
 ## Powtórka i oceny
 
-Zobaczysz słowo. Wpisz tłumaczenie albo naciśnij Enter, żeby odsłonić odpowiedź. Potem oceń się klawiszem 0–5:
+Zobaczysz słowo. Wpisz tłumaczenie albo naciśnij Enter, żeby odsłonić odpowiedź. Potem oceń się klawiszem 0–5 (sam Enter daje 4):
 
 | Ocena | Znaczenie | Co się dzieje |
 |---|---|---|
