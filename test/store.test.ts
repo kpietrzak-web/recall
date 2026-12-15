@@ -99,6 +99,26 @@ describe('Store', () => {
     expect(stats.dueNextWeek.reduce((sum, count) => sum + count, 0)).toBe(3);
   });
 
+  it('forecasts reviews per calendar day, counting overdue words today', () => {
+    const today = new Date(2026, 2, 10, 15, 0);
+    const dueAt = (dayOffset: number, hour: number) => new Date(2026, 2, 10 + dayOffset, hour, 0);
+    const words: Array<[string, Date]> = [
+      ['ontem', dueAt(-3, 9)],
+      ['hoje', dueAt(0, 23)],
+      ['amanhã cedo', dueAt(1, 0)],
+      ['amanhã tarde', dueAt(1, 22)],
+      ['depois', dueAt(5, 12)],
+      ['muito depois', dueAt(40, 12)],
+    ];
+    for (const [word, due] of words) {
+      store.addCard(deck.id, { word, translation: '-', example: '', pronunciation: '' }, { ...scheduler.newSchedule(now), dueAt: due });
+    }
+
+    const forecast = store.dueForecast(deck.id, today, 7);
+    expect(forecast.map((day) => day.count)).toEqual([2, 2, 0, 0, 0, 1, 0]);
+    expect(forecast[1]?.date).toEqual(new Date(2026, 2, 11));
+  });
+
   it('remembers settings', () => {
     expect(store.getSetting('current-deck')).toBeUndefined();
     store.setSetting('current-deck', 'portugalski');

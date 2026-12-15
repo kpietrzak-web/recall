@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { CURRENT_DECK_SETTING, defaultDatabasePath } from './config.ts';
 import { currentDeck, setCurrentDeck } from './decks.ts';
 import { exportCollection, ImportError, importCollection } from './exchange.ts';
-import { countWords, formatInterval, formatPercent } from './format.ts';
+import { countWords, formatDayLabel, formatInterval, formatPercent } from './format.ts';
 import { createScheduler, SCHEDULER_NAMES, type SchedulerName } from './scheduler/index.ts';
 import { Store, type Deck, type WordFields } from './store.ts';
 import { startTui } from './tui/run.tsx';
@@ -175,16 +175,29 @@ program
     withStore((store) => {
       const deck = resolveDeck(store, options.deck);
       const stats = store.deckStats(deck.id, new Date());
-      const days = ['dziś', 'jutro', 'za 2 dni', 'za 3 dni', 'za 4 dni', 'za 5 dni', 'za 6 dni'];
-
       console.log(`Talia „${deck.name}” [${deck.scheduler}]`);
       console.log(`  słów: ${stats.cardCount}, jeszcze nie powtarzanych: ${stats.neverReviewed}`);
       console.log(`  do powtórki teraz: ${stats.dueNow}, powtórzonych dziś: ${stats.reviewedToday}`);
       console.log(
         `  zapamiętane w ostatnich 30 dniach: ${stats.recentRecallRate === null ? '—' : formatPercent(stats.recentRecallRate)}`,
       );
-      console.log('  powtórki w najbliższym tygodniu:');
-      stats.dueNextWeek.forEach((count, day) => console.log(`    ${days[day]?.padEnd(9)} ${'■'.repeat(Math.min(count, 50))} ${count}`));
+      console.log('Plan na kolejne dni: recall forecast');
+    }),
+  );
+
+program
+  .command('forecast')
+  .description('ile słów będzie do powtórki w kolejnych dniach')
+  .addOption(deckOption())
+  .option('-n, --days <count>', 'na ile dni do przodu', '14')
+  .action((options: { deck?: string; days: string }) =>
+    withStore((store) => {
+      const deck = resolveDeck(store, options.deck);
+      const now = new Date();
+      const days = Math.max(1, Number.parseInt(options.days, 10) || 14);
+      for (const { date, count } of store.dueForecast(deck.id, now, days)) {
+        console.log(`${formatDayLabel(date, now).padEnd(14)} ${'■'.repeat(Math.min(count, 50))} ${count}`);
+      }
     }),
   );
 

@@ -29,11 +29,12 @@ Nie trzeba znać żadnych poleceń:
     2 Dodaj słowa
     3 Przeglądaj słowa   240 słów
     4 Statystyki
-    5 Talie              bieżąca: portugalski
-    6 Eksport i import
+    5 Kalendarz powtórek jutro: 20
+    6 Talie              bieżąca: portugalski
+    7 Eksport i import
     q Wyjście
 
-  ↑↓ wybór  Enter otwórz  1–6 skrót  q wyjście
+  ↑↓ wybór  Enter otwórz  1–7 skrót  q wyjście
 ```
 
 Strzałki i Enter wybierają, cyfry są skrótami, a Esc wraca do menu. Przy pierwszym uruchomieniu aplikacja
@@ -46,6 +47,8 @@ poprosi o założenie talii, np. „portugalski”.
   zostaje otwarty na następne słowo.
 - **Przeglądaj słowa:** lista od najbliższej powtórki. Klawisz `x` usuwa słowo.
 - **Statystyki:** liczba słów, zaległości, skuteczność z ostatnich 30 dni i plan powtórek na tydzień.
+- **Kalendarz powtórek:** ile słów będzie do powtórki każdego dnia (dziś, jutro, pojutrze, pt. 18.12…),
+  przewijany na rok do przodu, z podsumowaniem na 7 i 30 dni.
 - **Talie:** przełączanie talii (np. osobna na każdy język) i zakładanie nowych.
 - **Eksport i import:** kopia zapasowa wszystkich talii z historią w pliku JSON.
 
@@ -58,6 +61,7 @@ poprosi o założenie talii, np. „portugalski”.
 | `recall add -f slowa.tsv` | Dodaje wiele słów z pliku: `słowo<TAB>tłumaczenie<TAB>przykład<TAB>wymowa`, jedno w wierszu. Dwie ostatnie kolumny są opcjonalne. |
 | `recall deck create <nazwa> [-a fsrs\|sm2]`, `deck list`, `deck use <nazwa>` | Zarządza taliami. |
 | `recall list`, `recall stats` | Wypisuje słowa / statystyki. |
+| `recall forecast [-n 30]` | Wypisuje, ile słów będzie do powtórki w kolejnych dniach (domyślnie 14). |
 | `recall export plik.json`, `recall import plik.json` | Robi kopię zapasową i ją przywraca. |
 
 Każde polecenie przyjmuje `--deck <nazwa>`, żeby działać na innej niż bieżąca talii.

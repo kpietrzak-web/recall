@@ -1,14 +1,14 @@
 import { Box, Text, useInput } from 'ink';
-import { formatPercent } from '../../format.ts';
+import { formatDayLabel, formatPercent } from '../../format.ts';
 import { useDeckState } from '../app-context.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
 
-const DAY_NAMES = ['dziś', 'jutro', 'za 2 dni', 'za 3 dni', 'za 4 dni', 'za 5 dni', 'za 6 dni'];
 const MAX_BAR = 40;
 
 export function Stats() {
   const { store, deck, navigate } = useDeckState();
-  const stats = store.deckStats(deck.id, new Date());
+  const now = new Date();
+  const stats = store.deckStats(deck.id, now);
   const busiestDay = Math.max(1, ...stats.dueNextWeek);
 
   useInput((_input, key) => {
@@ -30,14 +30,15 @@ export function Stats() {
         <Text bold>Powtórki w najbliższym tygodniu</Text>
         {stats.dueNextWeek.map((count, day) => (
           <Box key={day} gap={1}>
-            <Box width={9}>
-              <Text dimColor>{DAY_NAMES[day]}</Text>
+            <Box width={14}>
+              <Text dimColor>{formatDayLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + day), now)}</Text>
             </Box>
             <Text color="cyan">{'■'.repeat(Math.round((count / busiestDay) * MAX_BAR))}</Text>
             <Text>{count}</Text>
           </Box>
         ))}
       </Box>
+      <Text dimColor>Dalsze dni: Kalendarz powtórek w menu.</Text>
       <KeyHints hints={[['Esc', 'menu']]} />
     </Box>
   );

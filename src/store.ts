@@ -47,6 +47,13 @@ export interface DeckStats {
   dueNextWeek: number[];
 }
 
+export interface DayForecast {
+  /** Midnight (local time) at the start of the day. */
+  date: Date;
+  /** Words due that day. Today also counts everything already overdue. */
+  count: number;
+}
+
 /**
  * Everything the app keeps, in a single SQLite file.
  *
@@ -247,23 +254,35 @@ export class Store {
       recalled: number;
     };
 
-    const dueNextWeek = Array.from({ length: 7 }, (_, day) => {
-      const endOfDay = startOfLocalDay(now, day + 1);
-      const from = day === 0 ? new Date(0) : startOfLocalDay(now, day);
-      const { count } = this.db
-        .prepare('SELECT COUNT(*) AS count FROM cards WHERE deck_id = ? AND due_at >= ? AND due_at < ?')
-        .get(deckId, from.toISOString(), endOfDay.toISOString()) as { count: number };
-      return count;
-    });
-
     return {
       cardCount: cards.card_count,
       dueNow: cards.due_now,
       neverReviewed: cards.never_reviewed,
       reviewedToday: reviews.today,
       recentRecallRate: reviews.recent === 0 ? null : reviews.recalled / reviews.recent,
-      dueNextWeek,
+      dueNextWeek: this.dueForecast(deckId, now, 7).map((day) => day.count),
     };
+  }
+
+  /**
+   * How many words fall due on each of the next `days` days, counted by local
+   * calendar day. Only reviews already scheduled are counted: words you review
+   * meanwhile will add their own later reviews.
+   */
+  dueForecast(deckId: number, now: Date, days: number): DayForecast[] {
+    const today = startOfLocalDay(now);
+    const forecast = Array.from({ length: days }, (_, day) => ({ date: startOfLocalDay(now, day), count: 0 }));
+
+    const rows = this.many<{ due_at: string }>(
+      'SELECT due_at FROM cards WHERE deck_id = ? AND due_at < ?',
+      deckId,
+      startOfLocalDay(now, days).toISOString(),
+    );
+    for (const { due_at } of rows) {
+      const day = Math.max(0, calendarDaysBetween(today, new Date(due_at)));
+      forecast[day]!.count++;
+    }
+    return forecast;
   }
 }
 
@@ -360,4 +379,9 @@ function toCard(row: CardRow): Card {
 
 function startOfLocalDay(date: Date, plusDays = 0): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + plusDays);
+}
+
+/** Whole calendar days from `from` to `to`; rounding absorbs daylight-saving hour shifts. */
+function calendarDaysBetween(from: Date, to: Date): number {
+  return Math.round((startOfLocalDay(to).getTime() - startOfLocalDay(from).getTime()) / 86_400_000);
 }
