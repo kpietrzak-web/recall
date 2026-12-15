@@ -1,11 +1,11 @@
 import { Box, Text, useInput, useWindowSize } from 'ink';
 import { useState } from 'react';
-import { countWords, formatDayLabel } from '../../format.ts';
+import { countWords } from '../../format.ts';
 import { useDeckState } from '../app-context.tsx';
+import { DayBar, useMaxBarWidth } from '../components/DayBar.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
 
 const HORIZON_DAYS = 365;
-const MAX_BAR = 40;
 /** Lines taken by the header, the summary and the key hints. */
 const RESERVED_LINES = 12;
 
@@ -13,6 +13,7 @@ const RESERVED_LINES = 12;
 export function Forecast() {
   const { store, deck, navigate } = useDeckState();
   const { rows } = useWindowSize();
+  const maxBarWidth = useMaxBarWidth();
   const [firstVisible, setFirstVisible] = useState(0);
 
   const now = new Date();
@@ -20,7 +21,7 @@ export function Forecast() {
   const pageSize = Math.max(7, rows - RESERVED_LINES);
   const lastStart = HORIZON_DAYS - pageSize;
   const visible = forecast.slice(firstVisible, firstVisible + pageSize);
-  const busiestVisibleDay = Math.max(1, ...visible.map((day) => day.count));
+  const busiestVisibleDay = Math.max(...visible.map((day) => day.count));
   const sumOfFirst = (days: number) => forecast.slice(0, days).reduce((sum, day) => sum + day.count, 0);
 
   useInput((_input, key) => {
@@ -41,15 +42,15 @@ export function Forecast() {
 
       <Box flexDirection="column" marginTop={1}>
         {visible.map(({ date, count }, index) => (
-          <Box key={date.getTime()} gap={1}>
-            <Box width={14}>
-              <Text dimColor={count === 0} bold={firstVisible + index === 0}>
-                {formatDayLabel(date, now)}
-              </Text>
-            </Box>
-            <Text color="cyan">{'■'.repeat(Math.round((count / busiestVisibleDay) * MAX_BAR))}</Text>
-            <Text dimColor={count === 0}>{count}</Text>
-          </Box>
+          <DayBar
+            key={date.getTime()}
+            date={date}
+            today={now}
+            count={count}
+            maxBarWidth={maxBarWidth}
+            scale={busiestVisibleDay}
+            highlight={firstVisible + index === 0}
+          />
         ))}
       </Box>
       <KeyHints hints={[['↑↓', 'przewiń'], ['PgUp/PgDn', 'strona'], ['Esc', 'menu']]} />

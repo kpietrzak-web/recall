@@ -196,7 +196,7 @@ program
       const now = new Date();
       const days = Math.max(1, Number.parseInt(options.days, 10) || 14);
       for (const { date, count } of store.dueForecast(deck.id, now, days)) {
-        console.log(`${formatDayLabel(date, now).padEnd(14)} ${'■'.repeat(Math.min(count, 50))} ${count}`);
+        console.log(`${formatDayLabel(date, now).padEnd(17)} ${'■'.repeat(Math.min(count, 50))} ${count}`);
       }
     }),
   );
