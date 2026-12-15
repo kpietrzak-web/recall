@@ -172,6 +172,13 @@ export class Store {
     ).map(toCard);
   }
 
+  /** Changes what the card says, keeping its schedule and history. */
+  updateWordFields(cardId: number, fields: WordFields): void {
+    this.db
+      .prepare('UPDATE cards SET word = ?, translation = ?, example = ?, pronunciation = ? WHERE id = ?')
+      .run(fields.word, fields.translation, fields.example, fields.pronunciation, cardId);
+  }
+
   deleteCard(cardId: number): void {
     this.db.prepare('DELETE FROM cards WHERE id = ?').run(cardId);
   }

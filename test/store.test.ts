@@ -37,6 +37,13 @@ describe('Store', () => {
     expect(card?.schedule).toEqual(scheduler.newSchedule(now));
   });
 
+  it('edits a word without touching its schedule', () => {
+    const card = addWord('oi', 'hej');
+    const fields = { word: 'oi', translation: 'hej, cześć', example: 'Oi!', pronunciation: 'OJ' };
+    store.updateWordFields(card.id, fields);
+    expect(store.listCards(deck.id)[0]).toMatchObject({ ...fields, schedule: card.schedule });
+  });
+
   it('rejects the same word twice in one deck', () => {
     addWord('casa');
     expect(() => addWord('casa')).toThrow();

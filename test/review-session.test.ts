@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSameAnswer, ReviewSession } from '../src/review-session.ts';
+import { acceptedAnswers, isSameAnswer, ReviewSession } from '../src/review-session.ts';
 import { createSm2Scheduler } from '../src/scheduler/sm2.ts';
 import { Store } from '../src/store.ts';
 
@@ -44,7 +44,21 @@ describe('ReviewSession', () => {
   });
 });
 
+describe('acceptedAnswers', () => {
+  it('splits alternatives and drops notes in parentheses', () => {
+    expect(acceptedAnswers('hej, cześć (potocznie)')).toEqual(['hej', 'cześć']);
+    expect(acceptedAnswers('wiedzieć; umieć')).toEqual(['wiedzieć', 'umieć']);
+    expect(acceptedAnswers('ty / pan, pani')).toEqual(['ty', 'pan', 'pani']);
+    expect(acceptedAnswers('być (cecha stała)')).toEqual(['być']);
+  });
+});
+
 describe('isSameAnswer', () => {
+  it('accepts any of the alternatives', () => {
+    expect(isSameAnswer('cześć', 'hej, cześć (potocznie)')).toBe(true);
+    expect(isSameAnswer('potocznie', 'hej, cześć (potocznie)')).toBe(false);
+  });
+
   it('ignores case, spaces and accents', () => {
     expect(isSameAnswer('  Voce ', 'você')).toBe(true);
     expect(isSameAnswer('dziekuje', 'dziękuję')).toBe(true);
