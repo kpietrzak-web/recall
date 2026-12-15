@@ -1,0 +1,147 @@
+import { isGrade, SCHEDULER_NAMES, type Json, type SchedulerName } from './scheduler/index.ts';
+import type { Store } from './store.ts';
+
+/**
+ * Export and import of the whole collection as one JSON document.
+ *
+ * The file keeps scheduling state and review history, so importing it on
+ * another machine continues exactly where you left off.
+ */
+
+export const EXPORT_FORMAT = 'recall-export';
+export const EXPORT_VERSION = 1;
+
+export interface ExportFile {
+  format: typeof EXPORT_FORMAT;
+  version: typeof EXPORT_VERSION;
+  exportedAt: string;
+  decks: ExportedDeck[];
+}
+
+export interface ExportedDeck {
+  name: string;
+  scheduler: SchedulerName;
+  createdAt: string;
+  cards: ExportedCard[];
+}
+
+export interface ExportedCard {
+  word: string;
+  translation: string;
+  example: string;
+  createdAt: string;
+  schedule: { dueAt: string; intervalDays: number; memory: Json };
+  reviews: Array<{ grade: number; reviewedAt: string; intervalDays: number }>;
+}
+
+export interface ImportSummary {
+  decksCreated: number;
+  cardsAdded: number;
+  /** Words already present in the target deck; they are left untouched. */
+  cardsSkipped: number;
+}
+
+export function exportCollection(store: Store, now = new Date()): ExportFile {
+  return {
+    format: EXPORT_FORMAT,
+    version: EXPORT_VERSION,
+    exportedAt: now.toISOString(),
+    decks: store.listDecks(now).map((deck) => ({
+      name: deck.name,
+      scheduler: deck.scheduler,
+      createdAt: deck.createdAt.toISOString(),
+      cards: store.listCards(deck.id).map((card) => ({
+        word: card.word,
+        translation: card.translation,
+        example: card.example,
+        createdAt: card.createdAt.toISOString(),
+        schedule: {
+          dueAt: card.schedule.dueAt.toISOString(),
+          intervalDays: card.schedule.intervalDays,
+          memory: card.schedule.memory,
+        },
+        reviews: store.listReviews(card.id).map((review) => ({
+          grade: review.grade,
+          reviewedAt: review.reviewedAt.toISOString(),
+          intervalDays: review.intervalDays,
+        })),
+      })),
+    })),
+  };
+}
+
+/** Merges an export into the store. Runs in one transaction: all or nothing. */
+export function importCollection(store: Store, data: unknown): ImportSummary {
+  const file = parseExportFile(data);
+  const summary: ImportSummary = { decksCreated: 0, cardsAdded: 0, cardsSkipped: 0 };
+
+  store.transaction(() => {
+    for (const exported of file.decks) {
+      let deck = store.findDeck(exported.name);
+      if (!deck) {
+        deck = store.createDeck(exported.name, exported.scheduler, new Date(exported.createdAt));
+        summary.decksCreated++;
+      } else if (deck.scheduler !== exported.scheduler) {
+        throw new ImportError(
+          `Talia „${deck.name}” używa algorytmu ${deck.scheduler}, a plik ${exported.scheduler}. ` +
+            'Zmień nazwę talii w pliku albo zaimportuj do pustej bazy.',
+        );
+      }
+
+      for (const card of exported.cards) {
+        if (store.hasWord(deck.id, card.word)) {
+          summary.cardsSkipped++;
+          continue;
+        }
+        const added = store.addCard(
+          deck.id,
+          { word: card.word, translation: card.translation, example: card.example },
+          {
+            dueAt: new Date(card.schedule.dueAt),
+            intervalDays: card.schedule.intervalDays,
+            memory: card.schedule.memory,
+          },
+          new Date(card.createdAt),
+        );
+        for (const review of card.reviews) {
+          if (!isGrade(review.grade)) throw new ImportError(`Nieprawidłowa ocena ${review.grade} przy „${card.word}”.`);
+          store.insertReview(added.id, {
+            grade: review.grade,
+            reviewedAt: new Date(review.reviewedAt),
+            intervalDays: review.intervalDays,
+          });
+        }
+        summary.cardsAdded++;
+      }
+    }
+  });
+
+  return summary;
+}
+
+export class ImportError extends Error {
+  override name = 'ImportError';
+}
+
+/** Checks the overall shape so a wrong file fails with a clear message, not halfway through. */
+function parseExportFile(data: unknown): ExportFile {
+  const file = data as Partial<ExportFile> | null;
+  if (file?.format !== EXPORT_FORMAT) {
+    throw new ImportError('To nie jest plik eksportu z recall.');
+  }
+  if (file.version !== EXPORT_VERSION) {
+    throw new ImportError(`Nieobsługiwana wersja pliku: ${file.version}. Obsługiwana: ${EXPORT_VERSION}.`);
+  }
+  if (!Array.isArray(file.decks)) {
+    throw new ImportError('W pliku brakuje listy talii.');
+  }
+  for (const deck of file.decks) {
+    if (typeof deck.name !== 'string' || !Array.isArray(deck.cards)) {
+      throw new ImportError('Talia w pliku nie ma nazwy albo listy kart.');
+    }
+    if (!(SCHEDULER_NAMES as readonly string[]).includes(deck.scheduler)) {
+      throw new ImportError(`Nieznany algorytm „${deck.scheduler}” w talii „${deck.name}”.`);
+    }
+  }
+  return file as ExportFile;
+}
