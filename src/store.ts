@@ -19,6 +19,8 @@ export interface WordFields {
   word: string;
   translation: string;
   example: string;
+  /** How to say the word, written the way a Polish speaker would read it. Optional. */
+  pronunciation: string;
 }
 
 export interface Card extends WordFields {
@@ -135,14 +137,15 @@ export class Store {
   addCard(deckId: number, fields: WordFields, schedule: Schedule, createdAt = new Date()): Card {
     const { id } = this.db
       .prepare(
-        `INSERT INTO cards (deck_id, word, translation, example, created_at, due_at, interval_days, memory)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO cards (deck_id, word, translation, example, pronunciation, created_at, due_at, interval_days, memory)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .get(
         deckId,
         fields.word,
         fields.translation,
         fields.example,
+        fields.pronunciation,
         createdAt.toISOString(),
         schedule.dueAt.toISOString(),
         schedule.intervalDays,
@@ -292,6 +295,7 @@ const MIGRATIONS = [
      key   TEXT PRIMARY KEY,
      value TEXT NOT NULL
    );`,
+  `ALTER TABLE cards ADD COLUMN pronunciation TEXT NOT NULL DEFAULT '';`,
 ];
 
 function migrate(db: DatabaseSync): void {
@@ -319,6 +323,7 @@ interface CardRow {
   word: string;
   translation: string;
   example: string;
+  pronunciation: string;
   created_at: string;
   due_at: string;
   interval_days: number;
@@ -336,6 +341,7 @@ function toCard(row: CardRow): Card {
     word: row.word,
     translation: row.translation,
     example: row.example,
+    pronunciation: row.pronunciation,
     createdAt: new Date(row.created_at),
     schedule: {
       dueAt: new Date(row.due_at),

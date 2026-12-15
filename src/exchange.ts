@@ -9,11 +9,14 @@ import type { Store } from './store.ts';
  */
 
 export const EXPORT_FORMAT = 'recall-export';
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2;
+
+/** Older files still import; version 1 had no pronunciation. */
+const SUPPORTED_VERSIONS: readonly number[] = [1, 2];
 
 export interface ExportFile {
   format: typeof EXPORT_FORMAT;
-  version: typeof EXPORT_VERSION;
+  version: number;
   exportedAt: string;
   decks: ExportedDeck[];
 }
@@ -29,6 +32,8 @@ export interface ExportedCard {
   word: string;
   translation: string;
   example: string;
+  /** Missing in version 1 files. */
+  pronunciation?: string;
   createdAt: string;
   schedule: { dueAt: string; intervalDays: number; memory: Json };
   reviews: Array<{ grade: number; reviewedAt: string; intervalDays: number }>;
@@ -54,6 +59,7 @@ export function exportCollection(store: Store, now = new Date()): ExportFile {
         word: card.word,
         translation: card.translation,
         example: card.example,
+        pronunciation: card.pronunciation,
         createdAt: card.createdAt.toISOString(),
         schedule: {
           dueAt: card.schedule.dueAt.toISOString(),
@@ -95,7 +101,12 @@ export function importCollection(store: Store, data: unknown): ImportSummary {
         }
         const added = store.addCard(
           deck.id,
-          { word: card.word, translation: card.translation, example: card.example },
+          {
+            word: card.word,
+            translation: card.translation,
+            example: card.example,
+            pronunciation: card.pronunciation ?? '',
+          },
           {
             dueAt: new Date(card.schedule.dueAt),
             intervalDays: card.schedule.intervalDays,
@@ -129,8 +140,8 @@ function parseExportFile(data: unknown): ExportFile {
   if (file?.format !== EXPORT_FORMAT) {
     throw new ImportError('To nie jest plik eksportu z recall.');
   }
-  if (file.version !== EXPORT_VERSION) {
-    throw new ImportError(`Nieobsługiwana wersja pliku: ${file.version}. Obsługiwana: ${EXPORT_VERSION}.`);
+  if (!SUPPORTED_VERSIONS.includes(file.version ?? 0)) {
+    throw new ImportError(`Nieobsługiwana wersja pliku: ${file.version}. Obsługiwane: ${SUPPORTED_VERSIONS.join(', ')}.`);
   }
   if (!Array.isArray(file.decks)) {
     throw new ImportError('W pliku brakuje listy talii.');

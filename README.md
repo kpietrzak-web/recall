@@ -41,7 +41,7 @@ poprosi o założenie talii, np. „portugalski”.
 
 - **Powtórka:** widzisz słowo i możesz wpisać tłumaczenie, a program sprawdzi je bez względu na wielkość liter
   i akcenty. Enter odsłania odpowiedź, potem oceniasz się klawiszem 0–5.
-- **Dodaj słowa:** formularz słowo → tłumaczenie → przykład. Enter przechodzi dalej i zapisuje, formularz
+- **Dodaj słowa:** formularz słowo → wymowa → tłumaczenie → przykład. Wymowa i przykład są opcjonalne. Enter przechodzi dalej i zapisuje, formularz
   zostaje otwarty na następne słowo.
 - **Przeglądaj słowa:** lista od najbliższej powtórki. Klawisz `x` usuwa słowo.
 - **Statystyki:** liczba słów, zaległości, skuteczność z ostatnich 30 dni i plan powtórek na tydzień.
@@ -53,8 +53,8 @@ poprosi o założenie talii, np. „portugalski”.
 | Polecenie | Co robi |
 |---|---|
 | `recall review` / `recall add` | Otwiera aplikację od razu na powtórce / dodawaniu słów. |
-| `recall add <słowo> <tłumaczenie> [-e przykład]` | Dodaje jedno słowo bez otwierania aplikacji. |
-| `recall add -f slowa.tsv` | Dodaje wiele słów z pliku: `słowo<TAB>tłumaczenie<TAB>przykład`, jedno w wierszu. |
+| `recall add <słowo> <tłumaczenie> [-e przykład] [-p wymowa]` | Dodaje jedno słowo bez otwierania aplikacji. |
+| `recall add -f slowa.tsv` | Dodaje wiele słów z pliku: `słowo<TAB>tłumaczenie<TAB>przykład<TAB>wymowa`, jedno w wierszu. Dwie ostatnie kolumny są opcjonalne. |
 | `recall deck create <nazwa> [-a fsrs\|sm2]`, `deck list`, `deck use <nazwa>` | Zarządza taliami. |
 | `recall list`, `recall stats` | Wypisuje słowa / statystyki. |
 | `recall export plik.json`, `recall import plik.json` | Robi kopię zapasową i ją przywraca. |
@@ -77,6 +77,12 @@ Zobaczysz słowo. Wpisz tłumaczenie albo naciśnij Enter, żeby odsłonić odpo
 Słowo, które wraca za kilka minut, pojawi się jeszcze w tej samej sesji. (W talii z algorytmem SM-2
 zapomniane słowo wraca następnego dnia). Esc przerywa powtórkę.
 Oceny zapisane do tej chwili zostają w bazie.
+
+### Wymowa
+
+Wymowę zapisuj tak, jak przeczytałby ją Polak: sylaby rozdzielone myślnikami, akcentowana sylaba
+wielkimi literami, a samogłoski nosowe jako ą/ę, np. `o-bri-GA-du`, `NĄŁ` (não), `ON-tęj` (ontem).
+Podczas powtórki wymowa pojawia się pod słowem w nawiasach kwadratowych.
 
 ## Algorytmy
 

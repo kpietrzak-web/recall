@@ -9,7 +9,7 @@ const now = new Date('2026-03-10T12:00:00Z');
 function deckWith(words: string[]) {
   const store = new Store(':memory:');
   const deck = store.createDeck('portugalski', 'sm2', now);
-  for (const word of words) store.addCard(deck.id, { word, translation: '-', example: '' }, scheduler.newSchedule(now), now);
+  for (const word of words) store.addCard(deck.id, { word, translation: '-', example: '', pronunciation: '' }, scheduler.newSchedule(now), now);
   return { store, deck };
 }
 

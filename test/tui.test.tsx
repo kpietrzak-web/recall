@@ -39,7 +39,7 @@ function storeWithDeck(words: Array<[string, string]> = []) {
   const store = new Store(':memory:');
   const deck = store.createDeck('portugalski', 'fsrs');
   for (const [word, translation] of words) {
-    store.addCard(deck.id, { word, translation, example: '' }, schedulers.fsrs.newSchedule(new Date()));
+    store.addCard(deck.id, { word, translation, example: '', pronunciation: '' }, schedulers.fsrs.newSchedule(new Date()));
   }
   return { store, deck };
 }
@@ -66,11 +66,21 @@ describe('interactive app', () => {
     const { store, deck } = storeWithDeck();
     const app = startApp(store, 'add');
 
-    await press(app, 'obrigado', ENTER, 'dziękuję', ENTER, 'Muito obrigado!', ENTER);
+    await press(app, 'obrigado', ENTER, 'o-bri-GA-du', ENTER, 'dziękuję', ENTER, 'Muito obrigado!', ENTER);
     expect(store.listCards(deck.id)).toMatchObject([
-      { word: 'obrigado', translation: 'dziękuję', example: 'Muito obrigado!' },
+      { word: 'obrigado', pronunciation: 'o-bri-GA-du', translation: 'dziękuję', example: 'Muito obrigado!' },
     ]);
     expect(app.lastFrame()).toContain('Dodano „obrigado”');
+  });
+
+  it('shows the pronunciation next to the word under review', async () => {
+    const { store, deck } = storeWithDeck();
+    store.addCard(
+      deck.id,
+      { word: 'não', translation: 'nie', example: '', pronunciation: 'NĄŁ' },
+      schedulers.fsrs.newSchedule(new Date()),
+    );
+    expect(startApp(store, 'review').lastFrame()).toContain('[NĄŁ]');
   });
 
   it('runs a review: reveal, grade, summary', async () => {

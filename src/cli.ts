@@ -101,13 +101,14 @@ program
   .argument('[word]', 'słowo w języku obcym')
   .argument('[translation]', 'tłumaczenie')
   .option('-e, --example <text>', 'przykładowe zdanie', '')
-  .option('-f, --file <path>', 'dodaj wiele słów z pliku: słowo<TAB>tłumaczenie<TAB>przykład')
+  .option('-p, --pronunciation <text>', 'wymowa, np. o-bri-GA-du', '')
+  .option('-f, --file <path>', 'dodaj wiele słów z pliku: słowo<TAB>tłumaczenie<TAB>przykład<TAB>wymowa')
   .addOption(deckOption())
   .action(
     (
       word: string | undefined,
       translation: string | undefined,
-      options: { example: string; file?: string; deck?: string },
+      options: { example: string; pronunciation: string; file?: string; deck?: string },
     ) =>
       withStore(async (store) => {
         const deck = resolveDeck(store, options.deck);
@@ -128,7 +129,7 @@ program
         }
 
         if (word && translation) {
-          if (!addWord({ word, translation, example: options.example })) throw new CliError(`„${word}” już jest w talii.`);
+          if (!addWord({ word, translation, example: options.example, pronunciation: options.pronunciation })) throw new CliError(`„${word}” już jest w talii.`);
           console.log(`Dodano „${word}”.`);
           return;
         }

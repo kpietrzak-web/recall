@@ -16,14 +16,24 @@ beforeEach(() => {
 afterEach(() => store.close());
 
 function addWord(word: string, translation = '-', example = '') {
-  return store.addCard(deck.id, { word, translation, example }, scheduler.newSchedule(now), now);
+  return store.addCard(deck.id, { word, translation, example, pronunciation: '' }, scheduler.newSchedule(now), now);
 }
 
 describe('Store', () => {
   it('saves a card and reads it back unchanged', () => {
-    addWord('obrigado', 'dziękuję', 'Muito obrigado!');
+    store.addCard(
+      deck.id,
+      { word: 'obrigado', translation: 'dziękuję', example: 'Muito obrigado!', pronunciation: 'o-bri-GA-du' },
+      scheduler.newSchedule(now),
+      now,
+    );
     const [card] = store.listCards(deck.id);
-    expect(card).toMatchObject({ word: 'obrigado', translation: 'dziękuję', example: 'Muito obrigado!' });
+    expect(card).toMatchObject({
+      word: 'obrigado',
+      translation: 'dziękuję',
+      example: 'Muito obrigado!',
+      pronunciation: 'o-bri-GA-du',
+    });
     expect(card?.schedule).toEqual(scheduler.newSchedule(now));
   });
 
@@ -36,12 +46,12 @@ describe('Store', () => {
   it('returns only due cards, most overdue first', () => {
     const later = store.addCard(
       deck.id,
-      { word: 'amanhã', translation: 'jutro', example: '' },
+      { word: 'amanhã', translation: 'jutro', example: '', pronunciation: '' },
       { ...scheduler.newSchedule(now), dueAt: new Date('2026-03-11T12:00:00Z') },
     );
     store.addCard(
       deck.id,
-      { word: 'ontem', translation: 'wczoraj', example: '' },
+      { word: 'ontem', translation: 'wczoraj', example: '', pronunciation: '' },
       { ...scheduler.newSchedule(now), dueAt: new Date('2026-03-01T12:00:00Z') },
     );
     addWord('hoje');

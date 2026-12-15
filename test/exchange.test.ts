@@ -11,7 +11,7 @@ function storeWithHistory(): Store {
   const deck = store.createDeck('portugalski', 'sm2', now);
   const card = store.addCard(
     deck.id,
-    { word: 'saudade', translation: 'tęsknota', example: 'Tenho saudade de ti.' },
+    { word: 'saudade', translation: 'tęsknota', example: 'Tenho saudade de ti.', pronunciation: 'sał-DA-dżi' },
     scheduler.newSchedule(now),
     now,
   );
@@ -38,6 +38,22 @@ describe('export and import', () => {
     const store = storeWithHistory();
     const summary = importCollection(store, throughJson(exportCollection(store, now)));
     expect(summary).toEqual({ decksCreated: 0, cardsAdded: 0, cardsSkipped: 1 });
+  });
+
+  it('still imports version 1 files, which had no pronunciation', () => {
+    const exported = exportCollection(storeWithHistory(), now);
+    const versionOne = {
+      ...exported,
+      version: 1,
+      decks: exported.decks.map((deck) => ({
+        ...deck,
+        cards: deck.cards.map(({ pronunciation: _dropped, ...card }) => card),
+      })),
+    };
+
+    const target = new Store(':memory:');
+    importCollection(target, throughJson(versionOne));
+    expect(target.listCards(target.findDeck('portugalski')!.id)[0]?.pronunciation).toBe('');
   });
 
   it('rejects a file that is not a recall export', () => {
