@@ -96,6 +96,22 @@ describe('interactive app', () => {
     expect(store.listReviews(store.listCards(deck.id)[0]!.id)).toMatchObject([{ grade: 5 }]);
   });
 
+  it('shows how many words are due on upcoming days', async () => {
+    const { store, deck } = storeWithDeck([['olá', 'cześć']]);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    store.addCard(
+      deck.id,
+      { word: 'amanhã', translation: 'jutro', example: '', pronunciation: '' },
+      { ...schedulers.fsrs.newSchedule(new Date()), dueAt: tomorrow },
+    );
+
+    const frame = startApp(store, 'forecast').lastFrame() ?? '';
+    expect(frame).toContain('W ciągu 7 dni: 2 słowa');
+    expect(frame).toMatch(/dziś\s+■+ 1/);
+    expect(frame).toMatch(/jutro\s+■+ 1/);
+  });
+
   it('opens a screen from the menu and goes back with Esc', async () => {
     const { store } = storeWithDeck();
     const app = startApp(store);

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useAppState, type Screen } from './app-context.tsx';
 import { AddWords } from './screens/AddWords.tsx';
 import { Decks } from './screens/Decks.tsx';
+import { Forecast } from './screens/Forecast.tsx';
 import { Home } from './screens/Home.tsx';
 import { Review } from './screens/Review.tsx';
 import { Stats } from './screens/Stats.tsx';
@@ -16,6 +17,7 @@ const SCREENS: Record<Screen, { title: string; Component: () => ReactNode }> = {
   add: { title: 'Dodawanie słów', Component: AddWords },
   words: { title: 'Słowa', Component: Words },
   stats: { title: 'Statystyki', Component: Stats },
+  forecast: { title: 'Kalendarz powtórek', Component: Forecast },
   decks: { title: 'Talie', Component: Decks },
   transfer: { title: 'Eksport i import', Component: Transfer },
 };

@@ -20,15 +20,16 @@ export function Home() {
     { value: 'add', shortcut: '2', label: 'Dodaj słowa' },
     { value: 'words', shortcut: '3', label: 'Przeglądaj słowa', hint: countWords(stats.cardCount) },
     { value: 'stats', shortcut: '4', label: 'Statystyki' },
-    { value: 'decks', shortcut: '5', label: 'Talie', hint: `bieżąca: ${deck.name}` },
-    { value: 'transfer', shortcut: '6', label: 'Eksport i import' },
+    { value: 'forecast', shortcut: '5', label: 'Kalendarz powtórek', hint: `jutro: ${stats.dueNextWeek[1] ?? 0}` },
+    { value: 'decks', shortcut: '6', label: 'Talie', hint: `bieżąca: ${deck.name}` },
+    { value: 'transfer', shortcut: '7', label: 'Eksport i import' },
     { value: 'quit', shortcut: 'q', label: 'Wyjście' },
   ];
 
   return (
     <Box flexDirection="column">
       <Menu items={items} onSelect={(choice) => (choice === 'quit' ? exit() : navigate(choice))} />
-      <KeyHints hints={[['↑↓', 'wybór'], ['Enter', 'otwórz'], ['1–6', 'skrót'], ['q', 'wyjście']]} />
+      <KeyHints hints={[['↑↓', 'wybór'], ['Enter', 'otwórz'], ['1–7', 'skrót'], ['q', 'wyjście']]} />
     </Box>
   );
 }

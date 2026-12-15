@@ -3,7 +3,7 @@ import { currentDeck, setCurrentDeck } from '../decks.ts';
 import type { Scheduler, Schedulers } from '../scheduler/index.ts';
 import type { Deck, Store } from '../store.ts';
 
-export type Screen = 'home' | 'review' | 'add' | 'words' | 'stats' | 'decks' | 'transfer';
+export type Screen = 'home' | 'review' | 'add' | 'words' | 'stats' | 'forecast' | 'decks' | 'transfer';
 
 interface AppState {
   store: Store;
