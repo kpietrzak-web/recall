@@ -1,6 +1,7 @@
 import { DefaultScheduler, Rating, type DefaultSchedulerCard } from 'ts-fsrs';
 import type { Grade } from './grades.ts';
-import type { Json, Schedule, Scheduler } from './scheduler.ts';
+import { maxNextIntervalDays } from './gradual-growth.ts';
+import { addDays, type Json, type Schedule, type Scheduler } from './scheduler.ts';
 
 /**
  * FSRS (Free Spaced Repetition Scheduler) via the ts-fsrs library.
@@ -16,6 +17,8 @@ export interface FsrsOptions {
   desiredRetention?: number;
   /** Spread long intervals randomly by a few percent, so cards added together don't stay clumped. */
   fuzz?: boolean;
+  /** Let intervals grow step by step, as in Full Recall (see gradual-growth.ts). On by default. */
+  gradualGrowth?: boolean;
 }
 
 type FsrsCard = DefaultSchedulerCard;
@@ -36,7 +39,14 @@ export async function createFsrsScheduler(options: FsrsOptions = {}): Promise<Sc
     review(schedule, grade, now) {
       const card = fromMemory(schedule.memory);
       const { card: reviewed } = fsrs.review({ card, grade: toFsrsRating(grade), now });
-      return toSchedule(reviewed);
+      if (options.gradualGrowth === false) return toSchedule(reviewed);
+
+      const limit = maxNextIntervalDays(
+        { lastReviewAt: card.lastReviewAt, intervalDays: card.scheduledDays },
+        grade,
+        now,
+      );
+      return toSchedule(reviewed.scheduledDays > limit ? shortenInterval(reviewed, limit, now) : reviewed);
     },
   };
 }
@@ -51,6 +61,14 @@ export function toFsrsRating(grade: Grade) {
   if (grade === 3) return Rating.Hard;
   if (grade === 4) return Rating.Good;
   return Rating.Easy;
+}
+
+/**
+ * Brings the review forward. FSRS copes with early reviews: its memory model
+ * sees the shorter gap next time and grows stability accordingly.
+ */
+function shortenInterval(card: FsrsCard, intervalDays: number, now: Date): FsrsCard {
+  return { ...card, scheduledDays: intervalDays, dueAt: addDays(now, intervalDays) };
 }
 
 function toSchedule(card: FsrsCard): Schedule {
