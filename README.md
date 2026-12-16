@@ -121,8 +121,10 @@ Each deck has one algorithm, fixed for good. To add a new algorithm:
 
 The web app is a PWA: it lives in the browser, but once installed it has its own window and icon, and works
 offline. It looks and works like the terminal app: the same menu (arrows, Enter or 1–7, and a click works too),
-the same screens, and Esc (or a click on the title) goes back to the menu. On top of that, the Words screen can
-edit a word (`e`), and Add words offers ready-made words.
+the same screens, and Esc (or a click on the title) goes back to the menu. It is kept deliberately simple: a fresh
+install opens straight on the menu with an "English" deck ready, new decks need only a name (they always use
+FSRS), and there is no import. On top of the terminal app, the Words screen can edit a word (`e`), and
+*Add words* offers *Type them in* or *Ready-made words*.
 
 **Ready-made words:** *Add words → Ready-made words* asks how many words to add (e.g. 30 or 50) and adds the next
 ones from `src/word-banks/english-pt-br.tsv`: 3000 English words, most useful first, each with Brazilian
@@ -143,15 +145,8 @@ It then appears in the launcher like any other app. (Chrome's own install icon a
 does the same.)
 
 **Data:** the web app keeps its own database inside the browser (IndexedDB) on that device. There is no server and
-no account. To move progress between devices, export on one and import on the other, in either direction:
-
-```sh
-recall export recall.json        # on the Mac: file to import in the web app (Export / import screen)
-recall import recall-2026-12-15.json   # on the Mac: load a file exported from the web app
-```
-
-Importing adds new words, and for a word both sides have, keeps the copy that was reviewed more recently (with its
-schedule and review history). The export file is also a good backup.
+no account. *Back up words* in the menu downloads all decks, words and progress as a JSON file; it is in the same
+format as `recall export`, so `recall import` on the Mac can load it.
 
 **Hosting:** `.github/workflows/web.yml` builds the app on every push to `develop` and pushes the result to the
 `gh-pages` branch, which GitHub Pages serves. The installed app updates itself on its next start.

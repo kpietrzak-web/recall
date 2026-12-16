@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { currentDeck, setCurrentDeck } from '../../src/decks.ts';
+import { FIRST_DECK } from './app-name.ts';
 import type { Schedulers } from '../../src/scheduler/index.ts';
 import type { Deck, Store } from '../../src/store.ts';
 
 /** The same screens as the terminal app. */
-export type Screen = 'home' | 'review' | 'add' | 'words' | 'stats' | 'calendar' | 'decks' | 'transfer';
+export type Screen = 'home' | 'review' | 'add' | 'words' | 'stats' | 'calendar' | 'decks';
 
 interface AppState {
   store: Store;
@@ -15,6 +16,11 @@ interface AppState {
   switchDeck: (deck: Deck) => void;
   /** Re-reads everything from the store; call after a change. */
   refresh: () => void;
+}
+
+/** No first-run questions: a fresh install starts with a ready deck. */
+export function ensureFirstDeck(store: Store): void {
+  if (store.listDecks().length === 0) setCurrentDeck(store, store.createDeck(FIRST_DECK, 'fsrs'));
 }
 
 const AppContext = createContext<AppState | undefined>(undefined);

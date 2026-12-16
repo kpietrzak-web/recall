@@ -1,48 +1,25 @@
 import { useState } from 'react';
-import type { SchedulerName } from '../../../src/scheduler/index.ts';
 import type { Deck } from '../../../src/store.ts';
 import { useAppState } from '../app-state.tsx';
 import { Field } from './Field.tsx';
-import { Menu } from './Menu.tsx';
 
-const ALGORITHMS = [
-  { value: 'fsrs' as const, label: 'FSRS', hint: 'recommended: learns when you forget' },
-  { value: 'sm2' as const, label: 'SM-2', hint: 'classic, simple and predictable' },
-];
-
-/** Asks for a name, then an algorithm, and creates the deck. */
+/** Just a name and Enter; decks always use FSRS, the recommended algorithm. */
 export function NewDeckForm({ onCreated }: { onCreated: (deck: Deck) => void }) {
   const { store } = useAppState();
   const [name, setName] = useState('');
-  const [step, setStep] = useState<'name' | 'algorithm'>('name');
   const [error, setError] = useState<string>();
 
-  function submitName(): void {
+  function create(): void {
     const trimmed = name.trim();
-    if (trimmed === '') return setError('Enter a name, e.g. portuguese.');
+    if (trimmed === '') return setError('Enter a name, e.g. Spanish.');
     if (store.findDeck(trimmed)) return setError(`Deck "${trimmed}" already exists.`);
-    setError(undefined);
-    setStep('algorithm');
+    onCreated(store.createDeck(trimmed, 'fsrs'));
   }
 
   return (
     <div className="column">
-      <Field
-        label="Deck name"
-        value={name}
-        onChange={setName}
-        onSubmit={submitName}
-        isActive={step === 'name'}
-        onActivate={() => setStep('name')}
-        placeholder="e.g. portuguese"
-      />
+      <Field label="Deck name" value={name} onChange={setName} onSubmit={create} isActive placeholder="e.g. Spanish" />
       {error && <p className="red">{error}</p>}
-      {step === 'algorithm' && (
-        <div className="block">
-          <p>Review algorithm:</p>
-          <Menu items={ALGORITHMS} onSelect={(algorithm: SchedulerName) => onCreated(store.createDeck(name.trim(), algorithm))} />
-        </div>
-      )}
     </div>
   );
 }
