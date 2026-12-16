@@ -1,8 +1,14 @@
 # recall
 
-Vocabulary learning in the terminal with spaced repetition. It is a successor to Full Recall on macOS:
+Vocabulary learning with spaced repetition. It is a successor to Full Recall on macOS:
 the same 0–5 grade scale, the [FSRS](https://github.com/open-spaced-repetition/fsrs4anki/wiki/ABC-of-FSRS)
 algorithm instead of a neural network, and data kept locally in SQLite.
+
+It comes in two forms that share the same algorithm, review logic and data format:
+
+- a **terminal app** (`recall`) for macOS and other systems with Node.js,
+- a **web app** that installs like a desktop app on ChromeOS (and in Chrome anywhere) and works offline,
+  see [Web app](#web-app).
 
 ## Requirements
 
@@ -110,18 +116,53 @@ Each deck has one algorithm, fixed for good. To add a new algorithm:
 3. add it to the list in `test/scheduler/contract.test.ts`. These tests check the behaviour shared by all
    algorithms: a higher grade never gives a shorter interval, and a forgotten word comes back within a day.
 
+## Web app
+
+The web app is a PWA: it lives in the browser, but once installed it has its own window and icon, and works
+offline. Its screens mirror the terminal app: review (type the answer, Enter reveals it, then grade with 0–5,
+Enter or a click; Enter alone gives 4), add words (one by one or by pasting a tab-separated list), words (search,
+edit, delete), calendar, statistics, decks, and export / import.
+
+**Install on a Chromebook:** open the app's address in Chrome (the GitHub Pages URL below), then use the install
+icon at the right end of the address bar (or menu ⋮ → *Cast, save and share* → *Install page as app*). It then
+appears in the launcher like any other app.
+
+**Data:** the web app keeps its own database inside the browser (IndexedDB) on that device. There is no server and
+no account. To move progress between devices, export on one and import on the other, in either direction:
+
+```sh
+recall export recall.json        # on the Mac: file to import in the web app (Export / import screen)
+recall import recall-2026-12-15.json   # on the Mac: load a file exported from the web app
+```
+
+Importing adds new words, and for a word both sides have, keeps the copy that was reviewed more recently (with its
+schedule and review history). The export file is also a good backup.
+
+**Hosting:** `.github/workflows/web.yml` builds the app on every push to `develop` and publishes it on GitHub
+Pages at `https://<user>.github.io/recall/`. It needs Pages enabled once in the repository settings
+(*Settings → Pages → Source: GitHub Actions*).
+
+**Run locally:**
+
+```sh
+npm run web:dev       # development server with live reload
+npm run web:build     # production build in web/dist/
+npm run web:preview   # serve the production build
+```
+
 ## Data
 
 By default the database lives in `~/.recall/recall.db`. Point to another path with `--db <file>` or the `RECALL_DB`
 environment variable. To back up, run `recall export backup.json` or simply copy the database file.
+The web app stores its data separately, in the browser; see [Web app](#web-app).
 
 ## Development
 
 ```sh
 npm run build       # compile to dist/
 npm start           # build and run
-npm test            # tests (vitest + ink-testing-library)
-npm run typecheck   # type check (tsc)
+npm test            # tests (vitest + ink-testing-library + testing-library/react)
+npm run typecheck   # type check (tsc), terminal and web app
 ```
 
 Structure:
@@ -145,4 +186,9 @@ src/
   format.ts          wording: "in 3 days", "5 words", "Fri 18 Dec"
   scheduler/         algorithms: interface, grade scale, FSRS, SM-2
 test/                unit tests and screen tests
+web/                 the web app (Vite + React), reusing everything above except tui/, cli.ts, node-sqlite.ts
+  src/screens/       review, add words, words, calendar, statistics, decks, export/import, welcome
+  src/sqljs-database.ts  the store's SQLite interface on sql.js (SQLite compiled to WebAssembly)
+  src/persistence.ts saves the database file in IndexedDB after each change
+  test/              the store on sql.js and the web screens (jsdom)
 ```
