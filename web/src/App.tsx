@@ -1,51 +1,43 @@
+import type { ReactNode } from 'react';
 import { useAppState, type Screen } from './app-state.tsx';
-import { InstallButton } from './components/InstallButton.tsx';
 import { AddWords } from './screens/AddWords.tsx';
-import { Backup } from './screens/Backup.tsx';
 import { Calendar } from './screens/Calendar.tsx';
 import { Decks } from './screens/Decks.tsx';
+import { Home } from './screens/Home.tsx';
 import { Review } from './screens/Review.tsx';
 import { Stats } from './screens/Stats.tsx';
+import { Transfer } from './screens/Transfer.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { Words } from './screens/Words.tsx';
 
-const SCREENS: Record<Screen, { label: string; component: () => React.JSX.Element }> = {
-  review: { label: 'Review', component: Review },
-  add: { label: 'Add words', component: AddWords },
-  words: { label: 'Words', component: Words },
-  calendar: { label: 'Calendar', component: Calendar },
-  stats: { label: 'Statistics', component: Stats },
-  decks: { label: 'Decks', component: Decks },
-  backup: { label: 'Export / import', component: Backup },
+const SCREENS: Record<Screen, { title: string; Component: () => ReactNode }> = {
+  home: { title: 'Menu', Component: Home },
+  review: { title: 'Review', Component: Review },
+  add: { title: 'Add words', Component: AddWords },
+  words: { title: 'Words', Component: Words },
+  stats: { title: 'Statistics', Component: Stats },
+  calendar: { title: 'Review calendar', Component: Calendar },
+  decks: { title: 'Decks', Component: Decks },
+  transfer: { title: 'Export / import', Component: Transfer },
 };
 
+/** Like the terminal app: a framed title line, then one screen at a time. */
 export function App() {
-  const { store, deck, screen, navigate, revision } = useAppState();
-
-  if (!deck) return <Welcome />;
-
-  const dueNow = store.deckStats(deck.id, new Date()).dueNow;
-  const Current = SCREENS[screen].component;
+  const { deck, screen } = useAppState();
+  const { title, Component } = deck ? SCREENS[screen] : { title: 'First run', Component: Welcome };
 
   return (
-    <div className="app">
-      <header className="top-bar">
-        <span className="brand">recall</span>
-        <nav>
-          {(Object.keys(SCREENS) as Screen[]).map((key) => (
-            <button key={key} className={key === screen ? 'tab active' : 'tab'} onClick={() => navigate(key)}>
-              {SCREENS[key].label}
-              {key === 'review' && dueNow > 0 && <span className="badge">{dueNow}</span>}
-            </button>
-          ))}
-        </nav>
-        <InstallButton />
-        <button className="deck-name" onClick={() => navigate('decks')} title="Change deck">
-          {deck.name}
-        </button>
+    <div className="terminal">
+      <header className="title-box">
+        <span>
+          <span className="cyan bold">recall</span>
+          <span className="dim"> · {title}</span>
+        </span>
+        {deck && <span className="dim">deck: {deck.name}</span>}
       </header>
-      <main key={`${screen}-${deck.id}`} data-revision={revision}>
-        <Current />
+      {/* key={screen} gives every visit a fresh screen, e.g. a new review session. */}
+      <main className="screen" key={screen}>
+        <Component />
       </main>
     </div>
   );

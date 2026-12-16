@@ -1,32 +1,50 @@
 import { formatPercent } from '../../../src/format.ts';
 import { useDeckState } from '../app-state.tsx';
-import { DayBars } from '../components/DayBars.tsx';
+import { DayBar } from '../components/DayBar.tsx';
+import { KeyHints } from '../components/KeyHints.tsx';
+import { useKeys } from '../use-keys.ts';
 
 export function Stats() {
-  const { store, deck } = useDeckState();
+  const { store, deck, navigate } = useDeckState();
   const now = new Date();
   const stats = store.deckStats(deck.id, now);
-  const rows: Array<[string, string | number]> = [
-    ['Words', stats.cardCount],
-    ['Due now', stats.dueNow],
-    ['Never reviewed', stats.neverReviewed],
-    ['Reviewed today', stats.reviewedToday],
-    ['Remembered (30 days)', stats.recentRecallRate === null ? '—' : formatPercent(stats.recentRecallRate)],
-  ];
+  const busiestDay = Math.max(...stats.dueNextWeek);
+
+  useKeys((event) => {
+    if (event.key === 'Escape' || event.key === 'Enter') navigate('home');
+  });
 
   return (
-    <section>
-      <h2>Statistics for “{deck.name}”</h2>
-      <dl className="stats">
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
+    <>
+      <Row label="Words in deck" value={stats.cardCount} />
+      <Row label="Not reviewed yet" value={stats.neverReviewed} />
+      <Row label="Due now" value={stats.dueNow} />
+      <Row label="Reviewed today" value={stats.reviewedToday} />
+      <Row label="Recalled (30 days)" value={stats.recentRecallRate === null ? '—' : formatPercent(stats.recentRecallRate)} />
+
+      <div className="block">
+        <p className="bold">Reviews in the coming week</p>
+        {stats.dueNextWeek.map((count, day) => (
+          <DayBar
+            key={day}
+            date={new Date(now.getFullYear(), now.getMonth(), now.getDate() + day)}
+            today={now}
+            count={count}
+            scale={busiestDay}
+          />
         ))}
-      </dl>
-      <h3>Reviews in the next week</h3>
-      <DayBars days={store.dueForecast(deck.id, now, 7)} today={now} />
-    </section>
+      </div>
+      <p className="dim">Further ahead: Review calendar in the menu.</p>
+      <KeyHints hints={[['Esc', 'menu', () => navigate('home')]]} />
+    </>
+  );
+}
+
+function Row({ label, value }: { label: string; value: number | string }) {
+  return (
+    <p>
+      <span className="dim stat-label">{label}</span>
+      <span className="bold">{value}</span>
+    </p>
   );
 }

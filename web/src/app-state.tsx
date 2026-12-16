@@ -3,7 +3,8 @@ import { currentDeck, setCurrentDeck } from '../../src/decks.ts';
 import type { Schedulers } from '../../src/scheduler/index.ts';
 import type { Deck, Store } from '../../src/store.ts';
 
-export type Screen = 'review' | 'add' | 'words' | 'calendar' | 'stats' | 'decks' | 'backup';
+/** The same screens as the terminal app. */
+export type Screen = 'home' | 'review' | 'add' | 'words' | 'stats' | 'calendar' | 'decks' | 'transfer';
 
 interface AppState {
   store: Store;
@@ -11,20 +12,17 @@ interface AppState {
   deck: Deck | undefined;
   screen: Screen;
   navigate: (screen: Screen) => void;
-  chooseDeck: (deck: Deck) => void;
+  switchDeck: (deck: Deck) => void;
   /** Re-reads everything from the store; call after a change. */
   refresh: () => void;
-  /** Bumped by refresh(); screens use it to know their data changed. */
-  revision: number;
 }
 
 const AppContext = createContext<AppState | undefined>(undefined);
 
 export function AppProvider({ store, schedulers, children }: { store: Store; schedulers: Schedulers; children: ReactNode }) {
-  const [screen, setScreen] = useState<Screen>('review');
+  const [screen, setScreen] = useState<Screen>('home');
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
-
   const deck = useMemo(() => currentDeck(store), [store, revision]);
 
   const value = useMemo<AppState>(
@@ -34,13 +32,13 @@ export function AppProvider({ store, schedulers, children }: { store: Store; sch
       deck,
       screen,
       navigate: setScreen,
-      chooseDeck: (chosen) => {
+      switchDeck: (chosen) => {
         setCurrentDeck(store, chosen);
         refresh();
       },
       refresh,
-      revision,
     }),
+    // revision: a refresh must re-render the screens even when nothing above changed.
     [store, schedulers, deck, screen, refresh, revision],
   );
 

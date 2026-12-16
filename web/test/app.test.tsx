@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import initSqlJs from 'sql.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadSchedulers } from '../../src/scheduler/index.ts';
@@ -7,6 +7,9 @@ import { Store } from '../../src/store.ts';
 import { App } from '../src/App.tsx';
 import { AppProvider } from '../src/app-state.tsx';
 import { sqlJsDatabase } from '../src/sqljs-database.ts';
+
+// jsdom doesn't lay out pages, so it has no scrolling.
+Element.prototype.scrollIntoView = () => {};
 
 const SQL = await initSqlJs();
 const schedulers = await loadSchedulers();
@@ -27,53 +30,89 @@ function startApp(words: Array<[string, string]> = []) {
   return store;
 }
 
-const nextTick = () => new Promise((resolve) => setTimeout(resolve));
+/** A key press as the app sees it: on the focused element, bubbling up to the window. */
+function press(key: string) {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key });
+}
+
+const nextTick = () => act(() => new Promise((resolve) => setTimeout(resolve)));
 
 afterEach(cleanup);
 
 describe('web app', () => {
-  it('starts with a choice between importing and a new deck', () => {
-    const store = startApp();
-    expect(screen.getByText('Bring your words')).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText('Deck name'), { target: { value: 'portuguese' } });
-    fireEvent.click(screen.getByText('Create deck'));
-    expect(store.findDeck('portuguese')).toBeDefined();
-    expect(screen.getByText('Nothing to review right now')).toBeTruthy();
+  it('opens on the menu, like the terminal app', () => {
+    startApp([['olá', 'cześć']]);
+    expect(screen.getByText('recall')).toBeTruthy();
+    expect(screen.getByText('· Menu')).toBeTruthy();
+    expect(screen.getByText('1 due')).toBeTruthy();
+    expect(screen.getByText('deck: portuguese')).toBeTruthy();
   });
 
-  it('reviews a word: type, reveal, grade with Enter', async () => {
-    const store = startApp([['olá', 'cześć']]);
+  it('opens a screen with its number key and goes back with Esc', () => {
+    startApp([['olá', 'cześć']]);
+    press('3');
+    expect(screen.getByText('· Words')).toBeTruthy();
     expect(screen.getByText('olá')).toBeTruthy();
+    press('Escape');
+    expect(screen.getByText('· Menu')).toBeTruthy();
+  });
+
+  it('reviews a word: type, Enter reveals, Enter grades 4', async () => {
+    const store = startApp([['olá', 'cześć']]);
+    press('Enter'); // "Review" is selected first
 
     fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'czesc' } });
-    fireEvent.click(screen.getByText('Show answer'));
+    fireEvent.submit(screen.getByLabelText('Your answer'));
     expect(screen.getByText('✓ correct')).toBeTruthy();
 
-    await nextTick(); // the grade keys listen from the next tick on
-    fireEvent.keyDown(window, { key: 'Enter' });
+    await nextTick();
+    press('Enter');
     expect(screen.getByText(/Done for now! Words reviewed: 1/)).toBeTruthy();
     const deck = store.findDeck('portuguese')!;
     expect(store.listReviews(store.listCards(deck.id)[0]!.id)).toMatchObject([{ grade: 4 }]);
   });
 
-  it('grades with a click on a grade button', () => {
+  it('grades with a click, too', async () => {
     startApp([['sim', 'tak']]);
-    fireEvent.click(screen.getByText('Show answer'));
-    fireEvent.click(screen.getByText('Perfect'));
+    press('1');
+    fireEvent.submit(screen.getByLabelText('Your answer'));
+    fireEvent.click(screen.getByText('Perfect', { exact: false }));
     expect(screen.getByText(/Done for now!/)).toBeTruthy();
   });
 
-  it('adds a word and shows it in the word list', () => {
-    startApp([['sim', 'tak']]);
-    fireEvent.click(screen.getByRole('button', { name: 'Add words' }));
-    fireEvent.change(screen.getByLabelText('Word'), { target: { value: 'obrigado' } });
-    fireEvent.change(screen.getByLabelText('Translation'), { target: { value: 'dziękuję' } });
-    fireEvent.click(screen.getByText('Add word'));
-    expect(screen.getByText(/Added “obrigado”/)).toBeTruthy();
+  it('adds a word field by field', () => {
+    const store = startApp([['sim', 'tak']]);
+    press('2');
+    for (const [label, value] of [
+      ['Word', 'obrigado'],
+      ['Pronunciation', 'o-bri-GA-du'],
+      ['Translation', 'dziękuję'],
+      ['Example', ''],
+    ] as const) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      press('Enter');
+    }
+    expect(screen.getByText('Added "obrigado".')).toBeTruthy();
+    expect(store.findCard(store.findDeck('portuguese')!.id, 'obrigado')).toMatchObject({ pronunciation: 'o-bri-GA-du' });
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Words' }));
-    expect(screen.getByText('obrigado')).toBeTruthy();
-    expect(screen.getByText('2 words in “portuguese”')).toBeTruthy();
+  it('deletes a word after y', () => {
+    const store = startApp([['sim', 'tak']]);
+    press('3');
+    press('x');
+    expect(screen.getByText(/Delete "sim" and its history\?/)).toBeTruthy();
+    press('y');
+    expect(store.listCards(store.findDeck('portuguese')!.id)).toEqual([]);
+  });
+
+  it('starts with a first-run menu and creates a deck', () => {
+    const store = startApp();
+    expect(screen.getByText('· First run')).toBeTruthy();
+    press('2');
+    fireEvent.change(screen.getByLabelText('Deck name'), { target: { value: 'portuguese' } });
+    press('Enter');
+    press('Enter'); // FSRS
+    expect(store.findDeck('portuguese')).toMatchObject({ scheduler: 'fsrs' });
+    expect(screen.getByText('· Add words')).toBeTruthy();
   });
 });
