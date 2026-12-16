@@ -35,10 +35,10 @@ export function Forecast() {
   return (
     <Box flexDirection="column">
       <Text>
-        W ciągu 7 dni: <Text bold>{countWords(sumOfFirst(7))}</Text>, w ciągu 30 dni:{' '}
+        Next 7 days: <Text bold>{countWords(sumOfFirst(7))}</Text>, next 30 days:{' '}
         <Text bold>{countWords(sumOfFirst(30))}</Text>
       </Text>
-      <Text dimColor>Pierwszy dzień (dzisiejszy) obejmuje też zaległe słowa. Nowe powtórki dojdą, gdy będziesz powtarzać.</Text>
+      <Text dimColor>The first day (today) includes overdue words. More reviews get added as you review.</Text>
 
       <Box flexDirection="column" marginTop={1}>
         {visible.map(({ date, count }, index) => (
@@ -53,7 +53,7 @@ export function Forecast() {
           />
         ))}
       </Box>
-      <KeyHints hints={[['↑↓', 'przewiń'], ['PgUp/PgDn', 'strona'], ['Esc', 'menu']]} />
+      <KeyHints hints={[['↑↓', 'scroll'], ['PgUp/PgDn', 'page'], ['Esc', 'menu']]} />
     </Box>
   );
 }

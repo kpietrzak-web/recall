@@ -1,8 +1,8 @@
 import { Box, Text, useWindowSize } from 'ink';
 import { formatDayLabel } from '../../format.ts';
 
-/** Fits the longest label, e.g. "niedz. 03.01.2027". */
-const LABEL_WIDTH = 17;
+/** Fits the longest label, e.g. "Thu 10 Sept 2026". */
+const LABEL_WIDTH = 16;
 const MAX_BAR = 40;
 /** Room kept for the screen padding, the gaps and the count. */
 const RESERVED_COLUMNS = LABEL_WIDTH + 12;

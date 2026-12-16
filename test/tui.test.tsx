@@ -50,18 +50,18 @@ describe('interactive app', () => {
   it('asks for a first deck on an empty database, then opens the add-words form', async () => {
     const store = openStore(':memory:');
     const app = startApp(store);
-    expect(app.lastFrame()).toContain('Załóż pierwszą talię');
+    expect(app.lastFrame()).toContain('Create your first deck');
 
     await press(app, 'portugalski', ENTER, ENTER);
     expect(store.findDeck('portugalski')?.scheduler).toBe('fsrs');
-    expect(app.lastFrame()).toContain('Dodawanie słów');
+    expect(app.lastFrame()).toContain('Add words');
   });
 
   it('shows the menu with the number of due words', () => {
     const { store } = storeWithDeck([['olá', 'cześć']]);
     const frame = startApp(store).lastFrame();
-    expect(frame).toContain('Powtórka');
-    expect(frame).toContain('1 do powtórki');
+    expect(frame).toContain('Review');
+    expect(frame).toContain('1 due');
   });
 
   it('adds a word through the form', async () => {
@@ -72,7 +72,7 @@ describe('interactive app', () => {
     expect(store.listCards(deck.id)).toMatchObject([
       { word: 'obrigado', pronunciation: 'o-bri-GA-du', translation: 'dziękuję', example: 'Muito obrigado!' },
     ]);
-    expect(app.lastFrame()).toContain('Dodano „obrigado”');
+    expect(app.lastFrame()).toContain('Added "obrigado"');
   });
 
   it('shows the pronunciation next to the word under review', async () => {
@@ -91,10 +91,10 @@ describe('interactive app', () => {
     expect(app.lastFrame()).toContain('olá');
 
     await press(app, 'czesc', ENTER);
-    expect(app.lastFrame()).toContain('✓ zgadza się');
+    expect(app.lastFrame()).toContain('✓ correct');
 
     await press(app, '5');
-    expect(app.lastFrame()).toContain('Koniec na teraz');
+    expect(app.lastFrame()).toContain('Done for now!');
     expect(store.listReviews(store.listCards(deck.id)[0]!.id)).toMatchObject([{ grade: 5 }]);
   });
 
@@ -106,7 +106,7 @@ describe('interactive app', () => {
     expect(app.lastFrame()).toContain('← Enter');
 
     await press(app, ENTER);
-    expect(app.lastFrame()).toContain('Koniec na teraz');
+    expect(app.lastFrame()).toContain('Done for now!');
     expect(store.listReviews(store.listCards(deck.id)[0]!.id)).toMatchObject([{ grade: 4 }]);
   });
 
@@ -121,7 +121,7 @@ describe('interactive app', () => {
     );
 
     const frame = startApp(store, 'forecast').lastFrame() ?? '';
-    expect(frame).toContain('W ciągu 7 dni: 2 słowa');
+    expect(frame).toContain('Next 7 days: 2 words');
     for (const day of [new Date(), tomorrow]) {
       expect(frame).toMatch(new RegExp(`${formatDayLabel(day, new Date())}\\s+■+ 1`));
     }
@@ -132,9 +132,9 @@ describe('interactive app', () => {
     const app = startApp(store);
 
     await press(app, DOWN, DOWN, DOWN, ENTER);
-    expect(app.lastFrame()).toContain('Powtórki w najbliższym tygodniu');
+    expect(app.lastFrame()).toContain('Reviews in the coming week');
 
     await press(app, ESCAPE);
-    expect(app.lastFrame()).toContain('Przeglądaj słowa');
+    expect(app.lastFrame()).toContain('Add words');
   });
 });

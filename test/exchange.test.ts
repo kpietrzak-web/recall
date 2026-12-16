@@ -66,7 +66,7 @@ describe('export and import', () => {
     const target = openStore(':memory:');
     target.createDeck('portugalski', 'fsrs', now);
 
-    expect(() => importCollection(target, throughJson(exported))).toThrow(/używa algorytmu fsrs/);
+    expect(() => importCollection(target, throughJson(exported))).toThrow(/uses the fsrs algorithm/);
     expect(target.listDecks(now)[0]?.cardCount).toBe(0);
   });
 });
