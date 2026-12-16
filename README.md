@@ -151,6 +151,10 @@ format as `recall export`, so `recall import` on the Mac can load it.
 **Hosting:** `.github/workflows/web.yml` builds the app on every push to `develop` and pushes the result to the
 `gh-pages` branch, which GitHub Pages serves. The installed app updates itself on its next start.
 
+**Icon:** Brazil's flag with a girl in the globe. The girl is the Twemoji emoji 1F467, © Twitter, Inc. and other
+contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+([jdecked/twemoji](https://github.com/jdecked/twemoji)).
+
 **Run locally:**
 
 ```sh
