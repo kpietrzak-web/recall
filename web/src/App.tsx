@@ -1,4 +1,5 @@
 import { useAppState, type Screen } from './app-state.tsx';
+import { InstallButton } from './components/InstallButton.tsx';
 import { AddWords } from './screens/AddWords.tsx';
 import { Backup } from './screens/Backup.tsx';
 import { Calendar } from './screens/Calendar.tsx';
@@ -38,6 +39,7 @@ export function App() {
             </button>
           ))}
         </nav>
+        <InstallButton />
         <button className="deck-name" onClick={() => navigate('decks')} title="Change deck">
           {deck.name}
         </button>

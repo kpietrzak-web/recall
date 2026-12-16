@@ -123,9 +123,9 @@ offline. Its screens mirror the terminal app: review (type the answer, Enter rev
 Enter or a click; Enter alone gives 4), add words (one by one or by pasting a tab-separated list), words (search,
 edit, delete), calendar, statistics, decks, and export / import.
 
-**Install on a Chromebook:** open the app's address in Chrome (the GitHub Pages URL below), then use the install
-icon at the right end of the address bar (or menu ⋮ → *Cast, save and share* → *Install page as app*). It then
-appears in the launcher like any other app.
+**Install on a Chromebook:** open https://kpietrzak-web.github.io/recall/ in Chrome and click **Install app**.
+It then appears in the launcher like any other app. (Chrome's own install icon at the right end of the address bar
+does the same.)
 
 **Data:** the web app keeps its own database inside the browser (IndexedDB) on that device. There is no server and
 no account. To move progress between devices, export on one and import on the other, in either direction:
@@ -138,9 +138,8 @@ recall import recall-2026-12-15.json   # on the Mac: load a file exported from t
 Importing adds new words, and for a word both sides have, keeps the copy that was reviewed more recently (with its
 schedule and review history). The export file is also a good backup.
 
-**Hosting:** `.github/workflows/web.yml` builds the app on every push to `develop` and publishes it on GitHub
-Pages at `https://<user>.github.io/recall/`. It needs Pages enabled once in the repository settings
-(*Settings → Pages → Source: GitHub Actions*).
+**Hosting:** `.github/workflows/web.yml` builds the app on every push to `develop` and pushes the result to the
+`gh-pages` branch, which GitHub Pages serves. The installed app updates itself on its next start.
 
 **Run locally:**
 

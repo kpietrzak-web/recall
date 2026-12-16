@@ -1,3 +1,4 @@
+import { InstallButton } from '../components/InstallButton.tsx';
 import { ImportForm } from '../components/ImportForm.tsx';
 import { NewDeckForm } from '../components/NewDeckForm.tsx';
 
@@ -7,6 +8,7 @@ export function Welcome() {
     <div className="app welcome">
       <h1>recall</h1>
       <p>Learn vocabulary with spaced repetition: grade yourself 0–5 and each word comes back just before you'd forget it.</p>
+      <InstallButton />
       <div className="welcome-options">
         <section>
           <h2>Bring your words</h2>
