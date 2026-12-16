@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { APP_NAME } from '../app-name.ts';
 import { useAppState } from '../app-state.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
 import { Menu } from '../components/Menu.tsx';
@@ -34,7 +35,7 @@ export function Welcome() {
 
   return (
     <>
-      <p>Welcome! Words live in decks, e.g. one deck per language.</p>
+      <p>Welcome to {APP_NAME}! Words live in decks, e.g. one deck per language.</p>
       {isCreating ? (
         <>
           <p>Create your first deck:</p>
@@ -53,8 +54,8 @@ export function Welcome() {
           <div className="block">
             <Menu
               items={[
-                { value: 'import' as const, shortcut: '1', label: 'Import from file', hint: 'e.g. recall export recall.json on the Mac' },
-                { value: 'new' as const, shortcut: '2', label: 'Create a deck', hint: 'start from scratch' },
+                { value: 'new' as const, shortcut: '1', label: 'Create a deck', hint: 'e.g. english, then add ready-made words' },
+                { value: 'import' as const, shortcut: '2', label: 'Import from file', hint: 'a file exported on another device' },
                 ...(installApp
                   ? [{ value: 'install' as const, shortcut: '3', label: 'Install app', hint: 'its own window and icon, works offline' }]
                   : []),

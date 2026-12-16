@@ -38,7 +38,7 @@ export function Transfer() {
       <div className="block dim">
         <p>Your words live only on this device. To carry progress over, export here and import on the other one.</p>
         <p>
-          In the terminal app: <span className="cyan">recall export recall.json</span> /{' '}
+          The terminal app reads the same files: <span className="cyan">recall export recall.json</span> /{' '}
           <span className="cyan">recall import recall.json</span>
         </p>
       </div>
