@@ -146,7 +146,7 @@ export function Words() {
               onClick={() => setSelected(index)}
               onDoubleClick={startEditing}
             >
-              <span className="cyan">{isSelected ? '❯' : ' '}</span>
+              <span className="accent">{isSelected ? '❯' : ' '}</span>
               <span className={`truncate${isSelected ? ' bold' : ''}`}>{card.word}</span>
               <span className="truncate">{card.translation}</span>
               <span className="dim">{daysUntilDue <= 0 ? 'due' : formatInterval(daysUntilDue)}</span>

@@ -64,7 +64,7 @@ export function Review() {
         <p className="dim">
           Word {session.reviewed + 1} · {session.remaining} left after this one
         </p>
-        <p className="yellow bold word">{card.word}</p>
+        <p className="highlight bold word">{card.word}</p>
         {card.pronunciation && <p className="dim">[{card.pronunciation}]</p>}
       </div>
 
@@ -77,7 +77,7 @@ export function Review() {
               setPhase('answer');
             }}
           >
-            <span className="cyan">›</span>
+            <span className="accent">›</span>
             <input
               autoFocus
               aria-label="Your answer"
@@ -107,7 +107,7 @@ export function Review() {
                 <li key={value} onClick={() => grade(value)} role="button">
                   <span className={`bold ${value >= 3 ? 'green' : 'red'}`}>{value}</span> {GRADE_LABELS[value].name}{' '}
                   <span className="dim">— {GRADE_LABELS[value].hint}</span>
-                  {value === ENTER_GRADE && <span className="cyan"> ← Enter</span>}
+                  {value === ENTER_GRADE && <span className="accent"> ← Enter</span>}
                 </li>
               ))}
             </ul>

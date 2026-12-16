@@ -46,7 +46,7 @@ export function Menu<Value>({ items, onSelect, isActive = true, initialIndex = 0
           onMouseEnter={() => setSelected(index)}
           onClick={() => onSelect(item.value)}
         >
-          <span className="cyan pointer">{index === selected ? '❯' : ' '}</span>
+          <span className="accent pointer">{index === selected ? '❯' : ' '}</span>
           {item.shortcut !== undefined && <span className="dim">{item.shortcut}</span>}
           <span className="label" style={{ width: `${labelWidth}ch` }}>
             {item.label}

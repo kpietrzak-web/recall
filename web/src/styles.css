@@ -1,13 +1,16 @@
-/* Looks like the terminal app: a dark terminal, monospace text, Ink's colours. */
+/* Looks like the terminal app (monospace text, one screen at a time), in the colours of Brazil's flag:
+   a green background, yellow for what matters, the blue of the globe for boxes and the selected row. */
 :root {
-  --bg: #0d1117;
-  --text: #e6edf3;
-  --dim: #8b949e;
-  --cyan: #39c5cf;
-  --yellow: #e3b341;
-  --green: #3fb950;
-  --red: #f85149;
-  --selected: #161b22;
+  --bg: #00602b;
+  --text: #ffffff;
+  --dim: #b8dcc0;
+  --accent: #ffdf00;
+  --highlight: #ffdf00;
+  --green: #ffdf00;
+  --red: #ffb4a8;
+  --blue: #002776;
+  --selected: #002776;
+  --border: #ffdf00;
   color-scheme: dark;
   font-family: ui-monospace, 'Cousine', 'Roboto Mono', 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace;
   font-size: 16px;
@@ -21,8 +24,8 @@ body { margin: 0; }
 p { margin: 0; white-space: pre-wrap; }
 
 .dim { color: var(--dim); }
-.cyan { color: var(--cyan); }
-.yellow { color: var(--yellow); }
+.accent { color: var(--accent); }
+.highlight { color: var(--highlight); }
 .green { color: var(--green); }
 .red { color: var(--red); }
 .bold { font-weight: 700; }
@@ -35,7 +38,7 @@ p { margin: 0; white-space: pre-wrap; }
 .terminal { max-width: 960px; margin: 0 auto; padding: 1em 1ch 3em; }
 .title-box {
   display: flex; justify-content: space-between; gap: 2ch;
-  border: 1px solid var(--cyan); border-radius: 10px; padding: 0.25em 1ch;
+  border: 2px solid var(--accent); border-radius: 10px; padding: 0.25em 1ch; background: var(--blue);
 }
 
 .title { cursor: pointer; }
@@ -45,10 +48,11 @@ p { margin: 0; white-space: pre-wrap; }
 /* ── Menu ───────────────────────────────────────────────────────────── */
 
 .menu { list-style: none; margin: 0; padding: 0; }
-.menu li { display: flex; gap: 1ch; cursor: pointer; white-space: pre; }
+.menu li { display: flex; gap: 1ch; cursor: pointer; white-space: pre; border-radius: 6px; padding: 0 0.5ch; }
+.menu li.selected { background: var(--blue); }
 .menu .pointer { width: 1ch; }
 .menu .label { flex-shrink: 0; }
-.menu li.selected .label { color: var(--cyan); font-weight: 700; }
+.menu li.selected .label { color: var(--accent); font-weight: 700; }
 
 /* ── Key hints ──────────────────────────────────────────────────────── */
 
@@ -56,13 +60,13 @@ p { margin: 0; white-space: pre-wrap; }
 .hint { color: var(--dim); font: inherit; background: none; border: none; padding: 0; }
 .key-hints b, .hint b { color: var(--text); }
 button.hint { cursor: pointer; }
-button.hint:hover { color: var(--cyan); }
+button.hint:hover { color: var(--accent); }
 
 /* ── Inputs ─────────────────────────────────────────────────────────── */
 
 input {
   font: inherit; color: var(--text); background: transparent;
-  border: none; outline: none; padding: 0; flex: 1; min-width: 0; caret-color: var(--cyan);
+  border: none; outline: none; padding: 0; flex: 1; min-width: 0; caret-color: var(--accent);
 }
 input::placeholder { color: var(--dim); }
 .field, .prompt { display: flex; gap: 1ch; align-items: baseline; }
@@ -73,7 +77,7 @@ input::placeholder { color: var(--dim); }
 /* ── Review ─────────────────────────────────────────────────────────── */
 
 .word { font-size: 1.25em; }
-.answer-box { border: 1px solid #30363d; border-radius: 10px; padding: 0.25em 1ch; }
+.answer-box { background: var(--blue); border: 1px solid var(--border); border-radius: 10px; padding: 0.25em 1ch; }
 .grades { list-style: none; margin: 0; padding: 0; }
 .grades li { cursor: pointer; }
 .grades li:hover { background: var(--selected); }
