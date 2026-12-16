@@ -219,7 +219,7 @@ program
 
 program
   .command('import')
-  .description('load an export file (words already in a deck are skipped)')
+  .description('load an export file (new words are added; for words you already have, the more recently reviewed version wins)')
   .argument('<file>')
   .action((file: string) =>
     withStore((store) => {
@@ -231,7 +231,7 @@ program
       }
       const summary = importCollection(store, data);
       console.log(
-        `New decks: ${summary.decksCreated}, added: ${countWords(summary.cardsAdded)}, skipped: ${summary.cardsSkipped}.`,
+        `New decks: ${summary.decksCreated}, added: ${countWords(summary.cardsAdded)}, updated: ${summary.cardsUpdated}, unchanged: ${summary.cardsSkipped}.`,
       );
     }),
   );

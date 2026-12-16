@@ -46,7 +46,7 @@ export function Transfer() {
       } else {
         const summary = importCollection(store, JSON.parse(readFileSync(file, 'utf8')));
         setResult({
-          text: `New decks: ${summary.decksCreated}, added: ${countWords(summary.cardsAdded)}, skipped: ${summary.cardsSkipped}.`,
+          text: `New decks: ${summary.decksCreated}, added: ${countWords(summary.cardsAdded)}, updated: ${summary.cardsUpdated}, unchanged: ${summary.cardsSkipped}.`,
           isError: false,
         });
         refresh();
@@ -62,7 +62,7 @@ export function Transfer() {
         <Menu
           items={[
             { value: 'export', label: 'Export to file', hint: 'all decks with history, JSON', shortcut: 'e' },
-            { value: 'import', label: 'Import from file', hint: 'words you already have are skipped', shortcut: 'i' },
+            { value: 'import', label: 'Import from file', hint: 'adds new words, keeps the newer progress', shortcut: 'i' },
           ]}
           onSelect={choose}
         />

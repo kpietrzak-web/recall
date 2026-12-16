@@ -31,14 +31,42 @@ describe('export and import', () => {
     const exported = exportCollection(source, now);
 
     const target = openStore(':memory:');
-    expect(importCollection(target, throughJson(exported))).toEqual({ decksCreated: 1, cardsAdded: 1, cardsSkipped: 0 });
+    expect(importCollection(target, throughJson(exported))).toEqual({
+      decksCreated: 1,
+      cardsAdded: 1,
+      cardsUpdated: 0,
+      cardsSkipped: 0,
+    });
     expect(exportCollection(target, now)).toEqual(exported);
   });
 
-  it('skips words that are already in the deck', () => {
+  it('leaves words alone when the file is not newer', () => {
     const store = storeWithHistory();
     const summary = importCollection(store, throughJson(exportCollection(store, now)));
-    expect(summary).toEqual({ decksCreated: 0, cardsAdded: 0, cardsSkipped: 1 });
+    expect(summary).toEqual({ decksCreated: 0, cardsAdded: 0, cardsUpdated: 0, cardsSkipped: 1 });
+  });
+
+  it('carries progress made on another device back, in both directions', () => {
+    const mac = storeWithHistory();
+    const chromebook = openStore(':memory:');
+    importCollection(chromebook, throughJson(exportCollection(mac, now)));
+
+    // Reviewed again on the Chromebook, a day later, with a fixed translation.
+    const later = new Date(now.getTime() + 86_400_000);
+    const deck = chromebook.findDeck('portugalski')!;
+    const card = chromebook.findCard(deck.id, 'saudade')!;
+    chromebook.updateWordFields(card.id, { ...card, translation: 'tęsknota; nostalgia' });
+    chromebook.recordReview(card.id, 5, scheduler.review(card.schedule, 5, later), later);
+
+    const summary = importCollection(mac, throughJson(exportCollection(chromebook, later)));
+    expect(summary).toMatchObject({ cardsAdded: 0, cardsUpdated: 1, cardsSkipped: 0 });
+    expect(exportCollection(mac, later)).toEqual(exportCollection(chromebook, later));
+
+    // And the older Mac copy no longer overwrites the newer Chromebook one.
+    expect(importCollection(chromebook, throughJson(exportCollection(storeWithHistory(), now)))).toMatchObject({
+      cardsUpdated: 0,
+      cardsSkipped: 1,
+    });
   });
 
   it('still imports version 1 files, which had no pronunciation', () => {

@@ -161,6 +161,11 @@ export class Store {
     return { id, deckId, ...fields, createdAt, schedule };
   }
 
+  findCard(deckId: number, word: string): Card | undefined {
+    const row = this.one<CardRow>('SELECT * FROM cards WHERE deck_id = ? AND word = ?', deckId, word);
+    return row ? toCard(row) : undefined;
+  }
+
   hasWord(deckId: number, word: string): boolean {
     return this.one('SELECT 1 FROM cards WHERE deck_id = ? AND word = ?', deckId, word) !== undefined;
   }
@@ -203,15 +208,19 @@ export class Store {
   /** Saves the grade and the card's new schedule together. */
   recordReview(cardId: number, grade: Grade, schedule: Schedule, reviewedAt: Date): void {
     this.transaction(() => {
-      this.run(
-        'UPDATE cards SET due_at = ?, interval_days = ?, memory = ? WHERE id = ?',
-        schedule.dueAt.toISOString(),
-        schedule.intervalDays,
-        JSON.stringify(schedule.memory),
-        cardId,
-      );
+      this.updateSchedule(cardId, schedule);
       this.insertReview(cardId, { grade, reviewedAt, intervalDays: schedule.intervalDays });
     });
+  }
+
+  updateSchedule(cardId: number, schedule: Schedule): void {
+    this.run(
+      'UPDATE cards SET due_at = ?, interval_days = ?, memory = ? WHERE id = ?',
+      schedule.dueAt.toISOString(),
+      schedule.intervalDays,
+      JSON.stringify(schedule.memory),
+      cardId,
+    );
   }
 
   insertReview(cardId: number, review: Review): void {
