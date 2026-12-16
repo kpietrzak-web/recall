@@ -169,7 +169,7 @@ function ReadyMade({ onBack }: { onBack: () => void }) {
     });
     const shown = words.slice(0, 5).map((word) => word.word).join(', ');
     setMessage({
-      text: `Added ${countWords(words.length)}: ${shown}${words.length > 5 ? ', …' : ''}. They're ready to review.`,
+      text: `Added ${countWords(words.length)}: ${shown}${words.length > 5 ? ` and ${words.length - 5} more` : ''}. They're ready to review.`,
       isError: false,
     });
     refresh();
