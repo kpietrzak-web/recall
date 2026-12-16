@@ -7,8 +7,9 @@ algorithm instead of a neural network, and data kept locally in SQLite.
 It comes in two forms that share the same algorithm, review logic and data format:
 
 - a **terminal app** (`recall`) for macOS and other systems with Node.js,
-- a **web app** that installs like a desktop app on ChromeOS (and in Chrome anywhere) and works offline,
-  see [Web app](#web-app).
+- a **web app**, called **Bea Girl**, that installs like a desktop app on ChromeOS (and in Chrome anywhere) and
+  works offline, see [Web app](#web-app). It is set up for a Brazilian learning English: it comes with a
+  ready-made list of 3000 English words for Portuguese speakers.
 
 ## Requirements
 
@@ -120,7 +121,22 @@ Each deck has one algorithm, fixed for good. To add a new algorithm:
 
 The web app is a PWA: it lives in the browser, but once installed it has its own window and icon, and works
 offline. It looks and works like the terminal app: the same menu (arrows, Enter or 1–7, and a click works too),
-the same screens, and Esc goes back to the menu. On top of that, the Words screen can edit a word (`e`).
+the same screens, and Esc (or a click on the title) goes back to the menu. On top of that, the Words screen can
+edit a word (`e`), and Add words offers ready-made words.
+
+**Ready-made words:** *Add words → Ready-made words* asks how many words to add (e.g. 30 or 50) and adds the next
+ones from `src/word-banks/english-pt-br.tsv`: 3000 English words, most useful first, each with Brazilian
+Portuguese translations (alternatives separated by `;`, any of them counts as correct), an example sentence with
+its translation, and the pronunciation written with Brazilian Portuguese spelling. Words already in the deck are
+skipped, so adding 50 twice gives the list's first 100 words.
+
+Pronunciation key: syllables are separated by `-` and the stressed one is in capitals (`UÓ-ter`, water); `â` is
+the short sound of *but* (`BÂT`); doubled vowels are long (`XIIP` sheep, `XIP` ship); `h` is breathed out like
+the *r* of *rato* (`HÁUS`, house); `r` is the English r; `th` is the tongue between the teeth (`THINK`), `dh` the
+same but voiced (`DHÂ`, the); final consonants have no extra vowel (`BUK`, not *buki*).
+
+**Updates:** a new version published to GitHub Pages is picked up the next time the app starts (or comes back to
+the foreground) with internet; it reloads itself onto the new version. Words and progress stay.
 
 **Install on a Chromebook:** open https://kpietrzak-web.github.io/recall/ in Chrome and pick **Install app** in its menu.
 It then appears in the launcher like any other app. (Chrome's own install icon at the right end of the address bar
