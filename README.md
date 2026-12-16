@@ -119,11 +119,10 @@ Each deck has one algorithm, fixed for good. To add a new algorithm:
 ## Web app
 
 The web app is a PWA: it lives in the browser, but once installed it has its own window and icon, and works
-offline. Its screens mirror the terminal app: review (type the answer, Enter reveals it, then grade with 0–5,
-Enter or a click; Enter alone gives 4), add words (one by one or by pasting a tab-separated list), words (search,
-edit, delete), calendar, statistics, decks, and export / import.
+offline. It looks and works like the terminal app: the same menu (arrows, Enter or 1–7, and a click works too),
+the same screens, and Esc goes back to the menu. On top of that, the Words screen can edit a word (`e`).
 
-**Install on a Chromebook:** open https://kpietrzak-web.github.io/recall/ in Chrome and click **Install app**.
+**Install on a Chromebook:** open https://kpietrzak-web.github.io/recall/ in Chrome and pick **Install app** in its menu.
 It then appears in the launcher like any other app. (Chrome's own install icon at the right end of the address bar
 does the same.)
 
@@ -186,7 +185,8 @@ src/
   scheduler/         algorithms: interface, grade scale, FSRS, SM-2
 test/                unit tests and screen tests
 web/                 the web app (Vite + React), reusing everything above except tui/, cli.ts, node-sqlite.ts
-  src/screens/       review, add words, words, calendar, statistics, decks, export/import, welcome
+  src/screens/       the terminal app's screens, as web pages: menu, review, add words, words, ...
+  src/components/    menu, key hints, field, day bar, new deck form (web twins of src/tui/components)
   src/sqljs-database.ts  the store's SQLite interface on sql.js (SQLite compiled to WebAssembly)
   src/persistence.ts saves the database file in IndexedDB after each change
   test/              the store on sql.js and the web screens (jsdom)

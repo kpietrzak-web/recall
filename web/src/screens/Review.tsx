@@ -1,139 +1,142 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatDate, formatInterval } from '../../../src/format.ts';
 import { isSameAnswer, ReviewSession } from '../../../src/review-session.ts';
 import { type Grade, GRADE_LABELS, GRADES, isGrade } from '../../../src/scheduler/index.ts';
 import { useDeckState } from '../app-state.tsx';
+import { KeyHints } from '../components/KeyHints.tsx';
+import { useKeys } from '../use-keys.ts';
+
+type Phase = 'question' | 'answer';
 
 /** The grade Enter gives on the answer screen: the usual "I knew it". */
 const ENTER_GRADE: Grade = 4;
 
 export function Review() {
-  const { store, deck, scheduler, refresh } = useDeckState();
+  const { store, deck, scheduler, navigate, refresh } = useDeckState();
   const [session] = useState(() => new ReviewSession(store, scheduler, deck));
-  const [revealed, setRevealed] = useState(false);
+  const [phase, setPhase] = useState<Phase>('question');
   const [typed, setTyped] = useState('');
   const [lastOutcome, setLastOutcome] = useState<string>();
+  // The Enter that reveals the answer must not also grade it.
+  const [gradeKeysReady, setGradeKeysReady] = useState(false);
   const card = session.current;
+
+  useEffect(() => {
+    if (phase !== 'answer') return setGradeKeysReady(false);
+    const timer = setTimeout(() => setGradeKeysReady(true));
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  function finish() {
+    refresh();
+    navigate('home');
+  }
 
   function grade(value: Grade) {
     if (!card) return;
     const { schedule, comesBack } = session.grade(value);
-    setLastOutcome(`“${card.word}”: ${comesBack ? 'comes back later in this session' : `next review ${formatInterval(schedule.intervalDays)}`}`);
+    setLastOutcome(`"${card.word}": ${comesBack ? 'comes back later in this session' : `next review ${formatInterval(schedule.intervalDays)}`}`);
     setTyped('');
-    setRevealed(false);
+    setPhase('question');
     refresh();
   }
 
-  // Digits grade, Enter gives ENTER_GRADE, once the answer is showing.
-  const gradeRef = useRef(grade);
-  gradeRef.current = grade;
-  useEffect(() => {
-    if (!revealed) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const value = event.key === 'Enter' ? ENTER_GRADE : Number(event.key);
-      if ((event.key === 'Enter' || /^\d$/.test(event.key)) && isGrade(value)) {
-        event.preventDefault();
-        gradeRef.current(value);
-      }
-    };
-    // Defer so the Enter that revealed the answer doesn't also grade it.
-    const timer = setTimeout(() => window.addEventListener('keydown', onKey));
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [revealed]);
+  useKeys((event) => {
+    if (event.key === 'Escape') return finish();
+    if (!card) {
+      if (event.key === 'Enter') navigate('home');
+      return;
+    }
+    if (phase !== 'answer' || !gradeKeysReady) return;
+    const value = event.key === 'Enter' ? ENTER_GRADE : Number(event.key);
+    if ((event.key === 'Enter' || /^\d$/.test(event.key)) && isGrade(value)) {
+      event.preventDefault();
+      grade(value);
+    }
+  });
 
-  if (!card) return <SessionSummary session={session} nextDueAt={store.nextDueAt(deck.id)} />;
+  if (!card) return <SessionSummary session={session} nextDueAt={store.nextDueAt(deck.id)} onMenu={() => navigate('home')} />;
 
   return (
-    <section className="review">
-      {lastOutcome && <p className="muted outcome">→ {lastOutcome}</p>}
-      <p className="muted">
-        Word {session.reviewed + 1} · {session.remaining} more after this one
-      </p>
-
-      <div className="card">
-        <div className="word">{card.word}</div>
-        {card.pronunciation && <div className="pronunciation">[{card.pronunciation}]</div>}
+    <>
+      {lastOutcome && <p className="dim">→ {lastOutcome}</p>}
+      <div className="block">
+        <p className="dim">
+          Word {session.reviewed + 1} · {session.remaining} left after this one
+        </p>
+        <p className="yellow bold word">{card.word}</p>
+        {card.pronunciation && <p className="dim">[{card.pronunciation}]</p>}
       </div>
 
-      {!revealed ? (
-        <form
-          className="answer-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setRevealed(true);
-          }}
-        >
-          <input
-            autoFocus
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            placeholder="Type the translation, or just press Enter"
-            aria-label="Your answer"
-          />
-          <button type="submit">Show answer</button>
-        </form>
+      {phase === 'question' ? (
+        <>
+          <form
+            className="prompt"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setPhase('answer');
+            }}
+          >
+            <span className="cyan">›</span>
+            <input
+              autoFocus
+              aria-label="Your answer"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              placeholder="type the translation or just press Enter"
+            />
+          </form>
+          <KeyHints hints={[['Enter', 'show answer', () => setPhase('answer')], ['Esc', 'finish', finish]]} />
+        </>
       ) : (
         <>
-          <div className="answer">
-            <div className="translation">{card.translation}</div>
-            {card.example && <div className="example">{card.example}</div>}
+          <div className="answer-box">
+            <p className="bold">{card.translation}</p>
+            {card.example && <p className="italic">{card.example}</p>}
             {typed.trim() !== '' &&
               (isSameAnswer(typed, card.translation) ? (
-                <div className="correct">✓ correct</div>
+                <p className="green">✓ correct</p>
               ) : (
-                <div className="wrong">Your answer: {typed}</div>
+                <p className="red">Your answer: {typed}</p>
               ))}
           </div>
-
-          <p>How well did you remember?</p>
-          <div className="grades">
-            {[...GRADES].reverse().map((value) => (
-              <button
-                key={value}
-                className={`grade ${value >= 3 ? 'pass' : 'fail'}${value === ENTER_GRADE ? ' default' : ''}`}
-                onClick={() => grade(value)}
-              >
-                <span className="grade-number">{value}</span>
-                <span className="grade-name">{GRADE_LABELS[value].name}</span>
-                <span className="grade-hint">{GRADE_LABELS[value].hint}</span>
-                {value === ENTER_GRADE && <span className="key">Enter</span>}
-              </button>
-            ))}
+          <div className="block">
+            <p>How well did you remember?</p>
+            <ul className="grades">
+              {[...GRADES].reverse().map((value) => (
+                <li key={value} onClick={() => grade(value)} role="button">
+                  <span className={`bold ${value >= 3 ? 'green' : 'red'}`}>{value}</span> {GRADE_LABELS[value].name}{' '}
+                  <span className="dim">— {GRADE_LABELS[value].hint}</span>
+                  {value === ENTER_GRADE && <span className="cyan"> ← Enter</span>}
+                </li>
+              ))}
+            </ul>
           </div>
-          <p className="muted keys">Keys: 0–5 to grade, Enter for {ENTER_GRADE}</p>
+          <KeyHints hints={[['0–5', 'grade'], ['Enter', `grade ${ENTER_GRADE}`], ['Esc', 'finish', finish]]} />
         </>
       )}
-    </section>
+    </>
   );
 }
 
-function SessionSummary({ session, nextDueAt }: { session: ReviewSession; nextDueAt: Date | undefined }) {
+function SessionSummary({ session, nextDueAt, onMenu }: { session: ReviewSession; nextDueAt: Date | undefined; onMenu: () => void }) {
   const grades = GRADES.filter((grade) => session.gradeCounts[grade] > 0);
-  const next = nextDueAt ? <p>Next review: {formatDate(nextDueAt)}.</p> : <p>Add your first words to start.</p>;
-
-  if (session.reviewed === 0) {
-    return (
-      <section className="review empty">
-        <h2>Nothing to review right now</h2>
-        {next}
-      </section>
-    );
-  }
   return (
-    <section className="review empty">
-      <h2>Done for now! Words reviewed: {session.reviewed}</h2>
-      <ul className="muted">
-        {grades.map((grade) => (
-          <li key={grade}>
-            {GRADE_LABELS[grade].name}: {session.gradeCounts[grade]}
-          </li>
-        ))}
-      </ul>
-      {next}
-    </section>
+    <>
+      {session.reviewed === 0 ? (
+        <p>Nothing to review. {nextDueAt ? `Next review: ${formatDate(nextDueAt)}.` : 'Add your first words.'}</p>
+      ) : (
+        <>
+          <p className="green bold">Done for now! Words reviewed: {session.reviewed}</p>
+          {grades.map((grade) => (
+            <p key={grade} className="dim">
+              {GRADE_LABELS[grade].name}: {session.gradeCounts[grade]}
+            </p>
+          ))}
+          {nextDueAt && <p>Next review: {formatDate(nextDueAt)}.</p>}
+        </>
+      )}
+      <KeyHints hints={[['Enter', 'menu', onMenu]]} />
+    </>
   );
 }

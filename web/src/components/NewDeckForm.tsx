@@ -1,54 +1,48 @@
 import { useState } from 'react';
-import { SCHEDULER_NAMES, type SchedulerName } from '../../../src/scheduler/index.ts';
+import type { SchedulerName } from '../../../src/scheduler/index.ts';
+import type { Deck } from '../../../src/store.ts';
 import { useAppState } from '../app-state.tsx';
+import { Field } from './Field.tsx';
+import { Menu } from './Menu.tsx';
 
-const ALGORITHMS: Record<SchedulerName, string> = {
-  fsrs: 'FSRS (recommended: learns from when you forget)',
-  sm2: 'SM-2 (classic SuperMemo)',
-};
+const ALGORITHMS = [
+  { value: 'fsrs' as const, label: 'FSRS', hint: 'recommended: learns when you forget' },
+  { value: 'sm2' as const, label: 'SM-2', hint: 'classic, simple and predictable' },
+];
 
-export function NewDeckForm() {
-  const { store, chooseDeck } = useAppState();
+/** Asks for a name, then an algorithm, and creates the deck. */
+export function NewDeckForm({ onCreated }: { onCreated: (deck: Deck) => void }) {
+  const { store } = useAppState();
   const [name, setName] = useState('');
-  const [algorithm, setAlgorithm] = useState<SchedulerName>('fsrs');
+  const [step, setStep] = useState<'name' | 'algorithm'>('name');
   const [error, setError] = useState<string>();
 
+  function submitName(): void {
+    const trimmed = name.trim();
+    if (trimmed === '') return setError('Enter a name, e.g. portuguese.');
+    if (store.findDeck(trimmed)) return setError(`Deck "${trimmed}" already exists.`);
+    setError(undefined);
+    setStep('algorithm');
+  }
+
   return (
-    <form
-      className="word-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const trimmed = name.trim();
-        if (!trimmed) return;
-        if (store.findDeck(trimmed)) {
-          setError(`A deck called “${trimmed}” already exists.`);
-          return;
-        }
-        chooseDeck(store.createDeck(trimmed, algorithm));
-        setName('');
-        setError(undefined);
-      }}
-    >
-      <label>
-        Deck name
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. portuguese" required />
-      </label>
-      <label>
-        Algorithm
-        <select value={algorithm} onChange={(event) => setAlgorithm(event.target.value as SchedulerName)}>
-          {SCHEDULER_NAMES.map((value) => (
-            <option key={value} value={value}>
-              {ALGORITHMS[value]}
-            </option>
-          ))}
-        </select>
-      </label>
-      {error && <p className="error">{error}</p>}
-      <div className="actions">
-        <button type="submit" className="primary">
-          Create deck
-        </button>
-      </div>
-    </form>
+    <div className="column">
+      <Field
+        label="Deck name"
+        value={name}
+        onChange={setName}
+        onSubmit={submitName}
+        isActive={step === 'name'}
+        onActivate={() => setStep('name')}
+        placeholder="e.g. portuguese"
+      />
+      {error && <p className="red">{error}</p>}
+      {step === 'algorithm' && (
+        <div className="block">
+          <p>Review algorithm:</p>
+          <Menu items={ALGORITHMS} onSelect={(algorithm: SchedulerName) => onCreated(store.createDeck(name.trim(), algorithm))} />
+        </div>
+      )}
+    </div>
   );
 }
