@@ -1,31 +1,32 @@
-/** Human-friendly Polish wording for intervals and numbers. */
+/** Human-friendly wording for intervals, dates and counts. */
 
 export function formatInterval(days: number): string {
   const minutes = Math.round(days * 24 * 60);
-  if (minutes < 1) return 'od razu';
-  if (minutes < 60) return `za ${minutes} min`;
+  if (minutes < 1) return 'right away';
+  if (minutes < 60) return `in ${minutes} min`;
 
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `za ${hours} godz.`;
+  if (hours < 24) return `in ${hours} h`;
 
   const wholeDays = Math.round(days);
-  if (wholeDays < 31) return `za ${wholeDays} ${pluralize(wholeDays, 'dzień', 'dni', 'dni')}`;
+  if (wholeDays < 31) return `in ${wholeDays} ${pluralize(wholeDays, 'day', 'days')}`;
 
   const months = Math.round(days / 30.4);
-  if (months < 12) return `za ${months} mies.`;
+  if (months < 12) return `in ${months} ${pluralize(months, 'month', 'months')}`;
 
   const years = Math.round((days / 365) * 10) / 10;
-  const unit = Number.isInteger(years) ? pluralize(years, 'rok', 'lata', 'lat') : 'roku'; // "1,5 roku"
-  return `za ${String(years).replace('.', ',')} ${unit}`;
+  return `in ${years} ${pluralize(years, 'year', 'years')}`;
 }
 
-/** A calendar day such as "pt. 18.12"; the year is added once it differs from `today`'s. */
+/** A calendar day such as "Fri 18 Dec"; the year is added once it differs from `today`'s. */
 export function formatDayLabel(date: Date, today: Date): string {
-  const weekday = date.toLocaleDateString('pl-PL', { weekday: 'short' });
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear() === today.getFullYear() ? '' : `.${date.getFullYear()}`;
-  return `${weekday} ${day}.${month}${year}`;
+  const sameYear = date.getFullYear() === today.getFullYear();
+  return date.toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  }).replace(',', '');
 }
 
 export function formatPercent(fraction: number): string {
@@ -33,18 +34,13 @@ export function formatPercent(fraction: number): string {
 }
 
 export function formatDate(date: Date): string {
-  return date.toLocaleString('pl-PL', { dateStyle: 'medium', timeStyle: 'short' });
+  return date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-/** Polish has three plural forms: 1 słowo, 2–4 słowa, 5+ słów (but 22 słowa). */
-export function pluralize(count: number, one: string, few: string, many: string): string {
-  if (count === 1) return one;
-  const lastDigit = count % 10;
-  const lastTwoDigits = count % 100;
-  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14)) return few;
-  return many;
+export function pluralize(count: number, one: string, many: string): string {
+  return count === 1 ? one : many;
 }
 
 export function countWords(count: number): string {
-  return `${count} ${pluralize(count, 'słowo', 'słowa', 'słów')}`;
+  return `${count} ${pluralize(count, 'word', 'words')}`;
 }

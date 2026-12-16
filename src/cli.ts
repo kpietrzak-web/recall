@@ -4,9 +4,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { CURRENT_DECK_SETTING, defaultDatabasePath } from './config.ts';
 import { currentDeck, setCurrentDeck } from './decks.ts';
 import { exportCollection, ImportError, importCollection } from './exchange.ts';
-import { countWords, formatDayLabel, formatInterval, formatPercent } from './format.ts';
+import { countWords, formatDayLabel, formatInterval, formatPercent, pluralize } from './format.ts';
 import { createScheduler, SCHEDULER_NAMES, type SchedulerName } from './scheduler/index.ts';
-import { Store, type Deck, type WordFields } from './store.ts';
+import { openStore } from './node-sqlite.ts';
+import type { Deck, Store, WordFields } from './store.ts';
 import { startTui } from './tui/run.tsx';
 import { parseWordList } from './word-list.ts';
 
@@ -16,19 +17,19 @@ class CliError extends Error {}
 const program = new Command()
   .name('recall')
   .description(
-    'Nauka słówek z powtórkami rozłożonymi w czasie (skala ocen 0–5).\n' +
-      'Uruchom bez polecenia, żeby otworzyć interaktywną aplikację.',
+    'Learn vocabulary with spaced repetition (grade scale 0–5).\n' +
+      'Run without a command to open the interactive app.',
   )
-  .option('--db <path>', 'plik bazy danych', defaultDatabasePath())
+  .option('--db <path>', 'database file', defaultDatabasePath())
   .action(() => withStore((store) => startTui(store)));
 
-function openStore(): Store {
-  return new Store(program.opts<{ db: string }>().db);
+function openDatabase(): Store {
+  return openStore(program.opts<{ db: string }>().db);
 }
 
 /** Opens the store, runs `work`, and always closes the store afterwards. */
 async function withStore(work: (store: Store) => void | Promise<void>): Promise<void> {
-  const store = openStore();
+  const store = openDatabase();
   try {
     await work(store);
   } finally {
@@ -40,56 +41,56 @@ async function withStore(work: (store: Store) => void | Promise<void>): Promise<
 function resolveDeck(store: Store, name?: string): Deck {
   const deck = name ? store.findDeck(name) : currentDeck(store);
   if (deck) return deck;
-  if (name) throw new CliError(`Nie ma talii „${name}”. Zobacz: recall deck list`);
-  throw new CliError('Nie masz jeszcze talii. Uruchom `recall` albo: recall deck create portugalski');
+  if (name) throw new CliError(`There is no deck "${name}". See: recall deck list`);
+  throw new CliError('You have no decks yet. Run `recall` or: recall deck create portuguese');
 }
 
-const deckOption = () => new Option('-d, --deck <name>', 'talia (domyślnie bieżąca)');
+const deckOption = () => new Option('-d, --deck <name>', 'deck (defaults to the current one)');
 
 // ── Decks ──────────────────────────────────────────────────────────────────
 
-const deckCommand = program.command('deck').description('zarządzanie taliami (np. jedna na język)');
+const deckCommand = program.command('deck').description('manage decks (e.g. one per language)');
 
 deckCommand
   .command('create')
-  .description('załóż nową talię')
-  .argument('<name>', 'nazwa talii, np. portugalski')
+  .description('create a new deck')
+  .argument('<name>', 'deck name, e.g. portuguese')
   .addOption(
-    new Option('-a, --algorithm <name>', 'algorytm planowania powtórek').choices(SCHEDULER_NAMES).default('fsrs'),
+    new Option('-a, --algorithm <name>', 'review scheduling algorithm').choices(SCHEDULER_NAMES).default('fsrs'),
   )
   .action((name: string, options: { algorithm: SchedulerName }) =>
     withStore((store) => {
-      if (store.findDeck(name)) throw new CliError(`Talia „${name}” już istnieje.`);
+      if (store.findDeck(name)) throw new CliError(`Deck "${name}" already exists.`);
       store.createDeck(name, options.algorithm);
       if (!store.getSetting(CURRENT_DECK_SETTING)) store.setSetting(CURRENT_DECK_SETTING, name);
-      console.log(`Założono talię „${name}” (algorytm: ${options.algorithm}).`);
+      console.log(`Created deck "${name}" (algorithm: ${options.algorithm}).`);
     }),
   );
 
 deckCommand
   .command('list')
-  .description('pokaż talie')
+  .description('list decks')
   .action(() =>
     withStore((store) => {
       const current = store.getSetting(CURRENT_DECK_SETTING);
       const decks = store.listDecks();
-      if (decks.length === 0) return console.log('Brak talii. Załóż pierwszą: recall deck create portugalski');
+      if (decks.length === 0) return console.log('No decks. Create the first one: recall deck create portuguese');
       for (const deck of decks) {
         const marker = deck.name === current ? '*' : ' ';
-        console.log(`${marker} ${deck.name}  ${countWords(deck.cardCount)}, do powtórki: ${deck.dueCount}  [${deck.scheduler}]`);
+        console.log(`${marker} ${deck.name}  ${countWords(deck.cardCount)}, due: ${deck.dueCount}  [${deck.scheduler}]`);
       }
     }),
   );
 
 deckCommand
   .command('use')
-  .description('ustaw bieżącą talię')
+  .description('set the current deck')
   .argument('<name>')
   .action((name: string) =>
     withStore((store) => {
-      if (!store.findDeck(name)) throw new CliError(`Nie ma talii „${name}”.`);
+      if (!store.findDeck(name)) throw new CliError(`There is no deck "${name}".`);
       store.setSetting(CURRENT_DECK_SETTING, name);
-      console.log(`Bieżąca talia: ${name}`);
+      console.log(`Current deck: ${name}`);
     }),
   );
 
@@ -97,12 +98,12 @@ deckCommand
 
 program
   .command('add')
-  .description('dodaj słowo (bez argumentów zapyta o nie po kolei)')
-  .argument('[word]', 'słowo w języku obcym')
-  .argument('[translation]', 'tłumaczenie')
-  .option('-e, --example <text>', 'przykładowe zdanie', '')
-  .option('-p, --pronunciation <text>', 'wymowa, np. o-bri-GA-du', '')
-  .option('-f, --file <path>', 'dodaj wiele słów z pliku: słowo<TAB>tłumaczenie<TAB>przykład<TAB>wymowa')
+  .description('add a word (without arguments, asks for each field in turn)')
+  .argument('[word]', 'the word in the foreign language')
+  .argument('[translation]', 'translation')
+  .option('-e, --example <text>', 'example sentence', '')
+  .option('-p, --pronunciation <text>', 'pronunciation, e.g. o-bri-GA-du', '')
+  .option('-f, --file <path>', 'add many words from a file: word<TAB>translation<TAB>example<TAB>pronunciation')
   .addOption(deckOption())
   .action(
     (
@@ -122,15 +123,15 @@ program
         if (options.file) {
           const { words, invalidLines } = parseWordList(readFileSync(options.file, 'utf8'));
           const added = store.transaction(() => words.filter(addWord).length);
-          console.log(`Dodano ${countWords(added)} do talii „${deck.name}”.`);
-          if (added < words.length) console.log(`Pominięto ${words.length - added} — te słowa już są w talii.`);
-          if (invalidLines.length) console.log(`Pominięto niepełne linie: ${invalidLines.join(', ')}.`);
+          console.log(`Added ${countWords(added)} to deck "${deck.name}".`);
+          if (added < words.length) console.log(`Skipped ${words.length - added} — already in the deck.`);
+          if (invalidLines.length) console.log(`Skipped incomplete lines: ${invalidLines.join(', ')}.`);
           return;
         }
 
         if (word && translation) {
-          if (!addWord({ word, translation, example: options.example, pronunciation: options.pronunciation })) throw new CliError(`„${word}” już jest w talii.`);
-          console.log(`Dodano „${word}”.`);
+          if (!addWord({ word, translation, example: options.example, pronunciation: options.pronunciation })) throw new CliError(`"${word}" is already in the deck.`);
+          console.log(`Added "${word}".`);
           return;
         }
 
@@ -140,7 +141,7 @@ program
 
 program
   .command('list')
-  .description('pokaż słowa w talii, od najbliższej powtórki')
+  .description('list the words in a deck, soonest review first')
   .addOption(deckOption())
   .action((options: { deck?: string }) =>
     withStore((store) => {
@@ -148,7 +149,7 @@ program
       const now = Date.now();
       for (const card of store.listCards(deck.id)) {
         const days = (card.schedule.dueAt.getTime() - now) / 86_400_000;
-        const due = days <= 0 ? 'teraz' : formatInterval(days);
+        const due = days <= 0 ? 'now' : formatInterval(days);
         console.log(`${card.word} — ${card.translation}  (${due})`);
       }
     }),
@@ -158,7 +159,7 @@ program
 
 program
   .command('review')
-  .description('otwórz od razu powtórkę')
+  .description('start a review right away')
   .addOption(deckOption())
   .action((options: { deck?: string }) =>
     withStore((store) => {
@@ -169,34 +170,34 @@ program
 
 program
   .command('stats')
-  .description('statystyki talii')
+  .description('deck statistics')
   .addOption(deckOption())
   .action((options: { deck?: string }) =>
     withStore((store) => {
       const deck = resolveDeck(store, options.deck);
       const stats = store.deckStats(deck.id, new Date());
-      console.log(`Talia „${deck.name}” [${deck.scheduler}]`);
-      console.log(`  słów: ${stats.cardCount}, jeszcze nie powtarzanych: ${stats.neverReviewed}`);
-      console.log(`  do powtórki teraz: ${stats.dueNow}, powtórzonych dziś: ${stats.reviewedToday}`);
+      console.log(`Deck "${deck.name}" [${deck.scheduler}]`);
+      console.log(`  words: ${stats.cardCount}, not reviewed yet: ${stats.neverReviewed}`);
+      console.log(`  due now: ${stats.dueNow}, reviewed today: ${stats.reviewedToday}`);
       console.log(
-        `  zapamiętane w ostatnich 30 dniach: ${stats.recentRecallRate === null ? '—' : formatPercent(stats.recentRecallRate)}`,
+        `  recalled in the last 30 days: ${stats.recentRecallRate === null ? '—' : formatPercent(stats.recentRecallRate)}`,
       );
-      console.log('Plan na kolejne dni: recall forecast');
+      console.log('Upcoming days: recall forecast');
     }),
   );
 
 program
   .command('forecast')
-  .description('ile słów będzie do powtórki w kolejnych dniach')
+  .description('how many words fall due on upcoming days')
   .addOption(deckOption())
-  .option('-n, --days <count>', 'na ile dni do przodu', '14')
+  .option('-n, --days <count>', 'how many days ahead', '14')
   .action((options: { deck?: string; days: string }) =>
     withStore((store) => {
       const deck = resolveDeck(store, options.deck);
       const now = new Date();
       const days = Math.max(1, Number.parseInt(options.days, 10) || 14);
       for (const { date, count } of store.dueForecast(deck.id, now, days)) {
-        console.log(`${formatDayLabel(date, now).padEnd(17)} ${'■'.repeat(Math.min(count, 50))} ${count}`);
+        console.log(`${formatDayLabel(date, now).padEnd(16)} ${'■'.repeat(Math.min(count, 50))} ${count}`);
       }
     }),
   );
@@ -205,20 +206,20 @@ program
 
 program
   .command('export')
-  .description('zapisz wszystkie talie, harmonogram i historię do pliku JSON')
+  .description('save all decks, schedules and history to a JSON file')
   .argument('<file>')
   .action((file: string) =>
     withStore((store) => {
       const data = exportCollection(store);
       writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
       const cardCount = data.decks.reduce((sum, deck) => sum + deck.cards.length, 0);
-      console.log(`Zapisano ${countWords(cardCount)} z ${data.decks.length} talii do ${file}.`);
+      console.log(`Saved ${countWords(cardCount)} from ${data.decks.length} ${pluralize(data.decks.length, 'deck', 'decks')} to ${file}.`);
     }),
   );
 
 program
   .command('import')
-  .description('wczytaj plik z eksportu (słowa, które już są w talii, zostaną pominięte)')
+  .description('load an export file (new words are added; for words you already have, the more recently reviewed version wins)')
   .argument('<file>')
   .action((file: string) =>
     withStore((store) => {
@@ -226,11 +227,11 @@ program
       try {
         data = JSON.parse(readFileSync(file, 'utf8'));
       } catch {
-        throw new CliError(`Nie udało się odczytać ${file} jako JSON.`);
+        throw new CliError(`Could not read ${file} as JSON.`);
       }
       const summary = importCollection(store, data);
       console.log(
-        `Nowe talie: ${summary.decksCreated}, dodano: ${countWords(summary.cardsAdded)}, pominięto: ${summary.cardsSkipped}.`,
+        `New decks: ${summary.decksCreated}, added: ${countWords(summary.cardsAdded)}, updated: ${summary.cardsUpdated}, unchanged: ${summary.cardsSkipped}.`,
       );
     }),
   );

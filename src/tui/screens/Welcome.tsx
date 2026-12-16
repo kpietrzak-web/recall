@@ -9,8 +9,8 @@ export function Welcome() {
 
   return (
     <Box flexDirection="column">
-      <Text>Witaj! Słowa trzymasz w taliach, np. jedna talia na każdy język.</Text>
-      <Text>Załóż pierwszą talię:</Text>
+      <Text>Welcome! Words live in decks, e.g. one deck per language.</Text>
+      <Text>Create your first deck:</Text>
       <Box marginTop={1}>
         <NewDeckForm
           onCreated={(deck) => {
@@ -19,7 +19,7 @@ export function Welcome() {
           }}
         />
       </Box>
-      <KeyHints hints={[['Enter', 'dalej'], ['Ctrl+C', 'wyjście']]} />
+      <KeyHints hints={[['Enter', 'next'], ['Ctrl+C', 'quit']]} />
     </Box>
   );
 }

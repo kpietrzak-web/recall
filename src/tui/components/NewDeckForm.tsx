@@ -7,8 +7,8 @@ import { Field } from './Field.tsx';
 import { Menu } from './Menu.tsx';
 
 const ALGORITHMS = [
-  { value: 'fsrs' as const, label: 'FSRS', hint: 'zalecany: uczy się, kiedy zapominasz' },
-  { value: 'sm2' as const, label: 'SM-2', hint: 'klasyczny, prosty i przewidywalny' },
+  { value: 'fsrs' as const, label: 'FSRS', hint: 'recommended: learns when you forget' },
+  { value: 'sm2' as const, label: 'SM-2', hint: 'classic, simple and predictable' },
 ];
 
 /** Asks for a name, then an algorithm, and creates the deck. */
@@ -20,8 +20,8 @@ export function NewDeckForm({ onCreated }: { onCreated: (deck: Deck) => void }) 
 
   function submitName(): void {
     const trimmed = name.trim();
-    if (trimmed === '') return setError('Podaj nazwę, np. portugalski.');
-    if (store.findDeck(trimmed)) return setError(`Talia „${trimmed}” już istnieje.`);
+    if (trimmed === '') return setError('Enter a name, e.g. portuguese.');
+    if (store.findDeck(trimmed)) return setError(`Deck "${trimmed}" already exists.`);
     setError(undefined);
     setStep('algorithm');
   }
@@ -33,17 +33,17 @@ export function NewDeckForm({ onCreated }: { onCreated: (deck: Deck) => void }) 
   return (
     <Box flexDirection="column">
       <Field
-        label="Nazwa talii"
+        label="Deck name"
         value={name}
         onChange={setName}
         onSubmit={submitName}
         isActive={step === 'name'}
-        placeholder="np. portugalski"
+        placeholder="e.g. portuguese"
       />
       {error && <Text color="red">{error}</Text>}
       {step === 'algorithm' && (
         <Box flexDirection="column" marginTop={1}>
-          <Text>Algorytm powtórek:</Text>
+          <Text>Review algorithm:</Text>
           <Menu items={ALGORITHMS} onSelect={create} />
         </Box>
       )}

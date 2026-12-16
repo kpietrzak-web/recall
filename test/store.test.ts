@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createSm2Scheduler } from '../src/scheduler/sm2.ts';
-import { Store, type Deck } from '../src/store.ts';
+import { openStore } from '../src/node-sqlite.ts';
+import type { Deck, Store } from '../src/store.ts';
 
 const scheduler = createSm2Scheduler();
 const now = new Date('2026-03-10T12:00:00Z');
@@ -9,7 +10,7 @@ let store: Store;
 let deck: Deck;
 
 beforeEach(() => {
-  store = new Store(':memory:');
+  store = openStore(':memory:');
   deck = store.createDeck('portugalski', 'sm2', now);
 });
 

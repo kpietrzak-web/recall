@@ -5,13 +5,13 @@ import { useDeckState } from '../app-context.tsx';
 import { Field } from '../components/Field.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
 
-const OPTIONAL = 'opcjonalnie, Enter pomija';
+const OPTIONAL = 'optional, Enter skips';
 
 const FIELDS: Array<{ key: keyof WordFields; label: string; required: boolean; placeholder?: string }> = [
-  { key: 'word', label: 'Słowo', required: true },
-  { key: 'pronunciation', label: 'Wymowa', required: false, placeholder: `${OPTIONAL}, np. o-bri-GA-du` },
-  { key: 'translation', label: 'Tłumaczenie', required: true },
-  { key: 'example', label: 'Przykład', required: false, placeholder: OPTIONAL },
+  { key: 'word', label: 'Word', required: true },
+  { key: 'pronunciation', label: 'Pronunciation', required: false, placeholder: `${OPTIONAL}, e.g. o-bri-GA-du` },
+  { key: 'translation', label: 'Translation', required: true },
+  { key: 'example', label: 'Example', required: false, placeholder: OPTIONAL },
 ];
 
 const EMPTY: WordFields = { word: '', pronunciation: '', translation: '', example: '' };
@@ -34,10 +34,10 @@ export function AddWords() {
     const value = values[field.key].trim();
 
     if (field.key === 'word' && store.hasWord(deck.id, value)) {
-      return setMessage({ text: `„${value}” już jest w talii.`, isError: true });
+      return setMessage({ text: `"${value}" is already in the deck.`, isError: true });
     }
     if (field.required && value === '') {
-      return setMessage({ text: `Pole „${field.label}” jest wymagane.`, isError: true });
+      return setMessage({ text: `${field.label} is required.`, isError: true });
     }
     if (activeField < FIELDS.length - 1) {
       setMessage(undefined);
@@ -52,7 +52,7 @@ export function AddWords() {
     };
     store.addCard(deck.id, word, scheduler.newSchedule(new Date()));
     setAdded((previous) => [word, ...previous]);
-    setMessage({ text: `Dodano „${word.word}”.`, isError: false });
+    setMessage({ text: `Added "${word.word}".`, isError: false });
     setValues(EMPTY);
     setActiveField(0);
     refresh();
@@ -80,7 +80,7 @@ export function AddWords() {
 
       {added.length > 0 && (
         <Box flexDirection="column" marginTop={1}>
-          <Text dimColor>Dodane w tej chwili ({added.length}):</Text>
+          <Text dimColor>Just added ({added.length}):</Text>
           {added.slice(0, 5).map((word) => (
             <Text key={word.word} dimColor>
               {'  '}
@@ -90,7 +90,7 @@ export function AddWords() {
         </Box>
       )}
 
-      <KeyHints hints={[['Enter', 'dalej / zapisz'], ['↑', 'poprzednie pole'], ['Esc', 'menu']]} />
+      <KeyHints hints={[['Enter', 'next / save'], ['↑', 'previous field'], ['Esc', 'menu']]} />
     </Box>
   );
 }

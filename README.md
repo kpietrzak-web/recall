@@ -1,145 +1,194 @@
 # recall
 
-Nauka słówek w terminalu z powtórkami rozłożonymi w czasie. To następca Full Recall na macOS:
-ta sama skala ocen 0–5, algorytm [FSRS](https://github.com/open-spaced-repetition/fsrs4anki/wiki/ABC-of-FSRS)
-zamiast sieci neuronowej, a dane trzymane lokalnie w SQLite.
+Vocabulary learning with spaced repetition. It is a successor to Full Recall on macOS:
+the same 0–5 grade scale, the [FSRS](https://github.com/open-spaced-repetition/fsrs4anki/wiki/ABC-of-FSRS)
+algorithm instead of a neural network, and data kept locally in SQLite.
 
-## Wymagania
+It comes in two forms that share the same algorithm, review logic and data format:
 
-- Node.js 24 lub nowszy.
+- a **terminal app** (`recall`) for macOS and other systems with Node.js,
+- a **web app** that installs like a desktop app on ChromeOS (and in Chrome anywhere) and works offline,
+  see [Web app](#web-app).
 
-## Instalacja
+## Requirements
+
+- Node.js 24 or newer.
+
+## Installation
 
 ```sh
-npm install     # instaluje zależności i od razu buduje aplikację
-npm link        # polecenie `recall` dostępne w całym systemie
+npm install     # installs dependencies and builds the app right away
+npm link        # makes the `recall` command available system-wide
 ```
 
-## Użycie
+## Usage
 
-Wpisz `recall` i dalej korzystasz z interaktywnej aplikacji w terminalu, tak jak z Claude Code.
-Nie trzeba znać żadnych poleceń:
+Type `recall` and you are in an interactive terminal app, just like Claude Code.
+You don't need to know any commands:
 
 ```
  ╭────────────────────────────────────────────────────────────╮
- │ recall · Menu                         talia: portugalski   │
+ │ recall · Menu                         deck: portuguese     │
  ╰────────────────────────────────────────────────────────────╯
 
-  ❯ 1 Powtórka           12 do powtórki
-    2 Dodaj słowa
-    3 Przeglądaj słowa   240 słów
-    4 Statystyki
-    5 Kalendarz powtórek śr. 16.12: 20
-    6 Talie              bieżąca: portugalski
-    7 Eksport i import
-    q Wyjście
+  ❯ 1 Review            12 due
+    2 Add words
+    3 Words             240 words
+    4 Statistics
+    5 Review calendar   Wed 16 Dec: 20
+    6 Decks             current: portuguese
+    7 Export / import
+    q Quit
 
-  ↑↓ wybór  Enter otwórz  1–7 skrót  q wyjście
+  ↑↓ select  Enter open  1–7 shortcut  q quit
 ```
 
-Strzałki i Enter wybierają, cyfry są skrótami, a Esc wraca do menu. Przy pierwszym uruchomieniu aplikacja
-poprosi o założenie talii, np. „portugalski”.
+Arrows and Enter select, digits are shortcuts, and Esc goes back to the menu. On first run the app
+asks you to create a deck, e.g. "portuguese".
 
-- **Powtórka:** widzisz słowo i możesz wpisać tłumaczenie, a program sprawdzi je bez względu na wielkość liter
-  i akcenty. Kilka poprawnych tłumaczeń rozdziel `;`, `,` albo `/`, np. `hej, cześć (potocznie)`.
-  Dopiski w nawiasach nie są częścią odpowiedzi. Enter odsłania odpowiedź, potem oceniasz się klawiszem 0–5. Enter na ekranie odpowiedzi to ocena 4 (Dobrze).
-- **Dodaj słowa:** formularz słowo → wymowa → tłumaczenie → przykład. Wymowa i przykład są opcjonalne. Enter przechodzi dalej i zapisuje, formularz
-  zostaje otwarty na następne słowo.
-- **Przeglądaj słowa:** lista od najbliższej powtórki. Klawisz `x` usuwa słowo.
-- **Statystyki:** liczba słów, zaległości, skuteczność z ostatnich 30 dni i plan powtórek na tydzień.
-- **Kalendarz powtórek:** ile słów będzie do powtórki każdego dnia (z datami: wt. 15.12, śr. 16.12…),
-  przewijany na rok do przodu, z podsumowaniem na 7 i 30 dni.
-- **Talie:** przełączanie talii (np. osobna na każdy język) i zakładanie nowych.
-- **Eksport i import:** kopia zapasowa wszystkich talii z historią w pliku JSON.
+- **Review:** you see a word and can type its translation; the app checks it ignoring case
+  and accents. Separate several correct translations with `;`, `,` or `/`, e.g. `hej, cześć (potocznie)`.
+  Notes in parentheses are not part of the answer. Enter reveals the answer, then you grade yourself with 0–5.
+  Enter on the answer screen grades 4 (Good).
+- **Add words:** a form word → pronunciation → translation → example. Pronunciation and example are optional.
+  Enter moves on and saves; the form stays open for the next word.
+- **Words:** the list, soonest review first. The `x` key deletes a word.
+- **Statistics:** word count, overdue words, recall rate over the last 30 days and the review plan for the week.
+- **Review calendar:** how many words fall due on each day (with dates: Tue 15 Dec, Wed 16 Dec…),
+  scrollable a year ahead, with a summary for 7 and 30 days.
+- **Decks:** switch decks (e.g. one per language) and create new ones.
+- **Export / import:** a backup of all decks with their history in a JSON file.
 
-### Polecenia (opcjonalnie, np. do skryptów)
+### Commands (optional, e.g. for scripts)
 
-| Polecenie | Co robi |
+| Command | What it does |
 |---|---|
-| `recall review` / `recall add` | Otwiera aplikację od razu na powtórce / dodawaniu słów. |
-| `recall add <słowo> <tłumaczenie> [-e przykład] [-p wymowa]` | Dodaje jedno słowo bez otwierania aplikacji. |
-| `recall add -f slowa.tsv` | Dodaje wiele słów z pliku: `słowo<TAB>tłumaczenie<TAB>przykład<TAB>wymowa`, jedno w wierszu. Dwie ostatnie kolumny są opcjonalne. |
-| `recall deck create <nazwa> [-a fsrs\|sm2]`, `deck list`, `deck use <nazwa>` | Zarządza taliami. |
-| `recall list`, `recall stats` | Wypisuje słowa / statystyki. |
-| `recall forecast [-n 30]` | Wypisuje, ile słów będzie do powtórki w kolejnych dniach (domyślnie 14). |
-| `recall export plik.json`, `recall import plik.json` | Robi kopię zapasową i ją przywraca. |
+| `recall review` / `recall add` | Opens the app straight on the review / add words screen. |
+| `recall add <word> <translation> [-e example] [-p pronunciation]` | Adds a single word without opening the app. |
+| `recall add -f words.tsv` | Adds many words from a file: `word<TAB>translation<TAB>example<TAB>pronunciation`, one per line. The last two columns are optional. |
+| `recall deck create <name> [-a fsrs\|sm2]`, `deck list`, `deck use <name>` | Manages decks. |
+| `recall list`, `recall stats` | Prints the words / statistics. |
+| `recall forecast [-n 30]` | Prints how many words fall due on each upcoming day (14 days by default). |
+| `recall export file.json`, `recall import file.json` | Makes a backup and restores it. |
 
-Każde polecenie przyjmuje `--deck <nazwa>`, żeby działać na innej niż bieżąca talii.
+Every command accepts `--deck <name>` to work on a deck other than the current one.
 
-## Powtórka i oceny
+## Reviews and grades
 
-Zobaczysz słowo. Wpisz tłumaczenie albo naciśnij Enter, żeby odsłonić odpowiedź. Potem oceń się klawiszem 0–5 (sam Enter daje 4):
+You see a word. Type the translation or press Enter to reveal the answer. Then grade yourself with 0–5 (plain Enter gives 4):
 
-| Ocena | Znaczenie | Co się dzieje |
+| Grade | Meaning | What happens |
 |---|---|---|
-| 5 Idealnie | od razu, mogło być później | odstęp wyraźnie się wydłuża |
-| 4 Dobrze | pamiętam, odstęp był w sam raz | odstęp rośnie normalnie |
-| 3 Z trudem | pamiętam, ale z dużym wysiłkiem | odstęp rośnie mało |
-| 2 Prawie | pomyliłem się, ale byłem blisko | słowo wraca za kilka minut |
-| 1 Źle | nie pamiętam, ale brzmi znajomo | słowo wraca za kilka minut |
-| 0 Pustka | nic nie pamiętam | słowo wraca za kilka minut |
+| 5 Perfect | instantly; could have waited longer | the interval grows a lot |
+| 4 Good | remembered; the interval was right | the interval grows normally |
+| 3 Hard | remembered with real effort | the interval grows a little |
+| 2 Almost | wrong, but close | the word comes back in a few minutes |
+| 1 Wrong | didn't remember, but the answer looks familiar | the word comes back in a few minutes |
+| 0 Blackout | no memory at all | the word comes back in a few minutes |
 
-Słowo, które wraca za kilka minut, pojawi się jeszcze w tej samej sesji. (W talii z algorytmem SM-2
-zapomniane słowo wraca następnego dnia). Esc przerywa powtórkę.
-Oceny zapisane do tej chwili zostają w bazie.
+A word that comes back in a few minutes shows up again in the same session. (In a deck using SM-2,
+a forgotten word comes back the next day.) Esc ends the review.
+Grades given so far stay saved in the database.
 
-### Wymowa
+### Pronunciation
 
-Wymowę zapisuj tak, jak przeczytałby ją Polak: sylaby rozdzielone myślnikami, akcentowana sylaba
-wielkimi literami, a samogłoski nosowe jako ą/ę, np. `o-bri-GA-du`, `NĄŁ` (não), `ON-tęj` (ontem).
-Podczas powtórki wymowa pojawia się pod słowem w nawiasach kwadratowych.
+Pronunciation is written the way a Polish speaker would read it: syllables separated by hyphens, the stressed
+syllable in capitals, and nasal vowels as ą/ę, e.g. `o-bri-GA-du`, `NĄŁ` (não), `ON-tęj` (ontem).
+During a review the pronunciation appears under the word in square brackets.
 
-## Algorytmy
+## Algorithms
 
-Algorytm siedzi w osobnym module `src/scheduler/` za interfejsem `Scheduler`. Reszta aplikacji zna z niego
-tylko datę następnej powtórki. Stan algorytmu jest zapisywany w bazie jako JSON.
+The algorithm lives in its own module, `src/scheduler/`, behind the `Scheduler` interface. The rest of the app
+only gets the next review date from it. The algorithm's state is stored in the database as JSON.
 
-- **FSRS** (domyślny), przez bibliotekę [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs). Modeluje
-  krzywą zapominania i ustawia powtórkę na dzień, w którym szansa przypomnienia spada do 90%. FSRS ma cztery
-  przyciski, więc skala jest przekładana tak: 0–2 → Again, 3 → Hard, 4 → Good, 5 → Easy.
-  Odstępy rosną stopniowo, jak w Full Recall: pierwsza ocena daje najwyżej 2 dni (przy 4 najwyżej 1 dzień),
-  a każdy kolejny odstęp może być najwyżej 3 razy dłuższy od poprzedniego. Pięć piątek z rzędu daje więc
-  2, 6, 18, 54 i 162 dni (`src/scheduler/gradual-growth.ts`).
-- **SM-2**: klasyczny algorytm SuperMemo z 1987 roku, który sam używa skali 0–5. Jest prosty i przewidywalny.
+- **FSRS** (default), via the [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) library. It models
+  the forgetting curve and schedules the review for the day the chance of recall drops to 90%. FSRS has four
+  buttons, so the scale is mapped like this: 0–2 → Again, 3 → Hard, 4 → Good, 5 → Easy.
+  Intervals grow gradually, as in Full Recall: the first grade gives at most 2 days (at most 1 day for a 4),
+  and each following interval can be at most 3 times longer than the previous one. Five 5s in a row therefore give
+  2, 6, 18, 54 and 162 days (`src/scheduler/gradual-growth.ts`).
+- **SM-2**: the classic SuperMemo algorithm from 1987, which uses the 0–5 scale itself. Simple and predictable.
 
-Talia ma jeden algorytm przypisany na stałe. Nowy algorytm dodajesz tak:
+Each deck has one algorithm, fixed for good. To add a new algorithm:
 
-1. napisz implementację `Scheduler`;
-2. dopisz ją w `createScheduler` (`src/scheduler/index.ts`);
-3. dodaj ją do listy w `test/scheduler/contract.test.ts`. Te testy sprawdzają zachowanie wspólne dla wszystkich
-   algorytmów: wyższa ocena nigdy nie daje krótszego odstępu, a zapomniane słowo wraca w ciągu doby.
+1. write a `Scheduler` implementation;
+2. register it in `createScheduler` (`src/scheduler/index.ts`);
+3. add it to the list in `test/scheduler/contract.test.ts`. These tests check the behaviour shared by all
+   algorithms: a higher grade never gives a shorter interval, and a forgotten word comes back within a day.
 
-## Dane
+## Web app
 
-Baza leży domyślnie w `~/.recall/recall.db`. Inną ścieżkę wskażesz przez `--db <plik>` albo zmienną `RECALL_DB`.
-Kopia zapasowa to `recall export backup.json` albo po prostu kopia pliku bazy.
+The web app is a PWA: it lives in the browser, but once installed it has its own window and icon, and works
+offline. Its screens mirror the terminal app: review (type the answer, Enter reveals it, then grade with 0–5,
+Enter or a click; Enter alone gives 4), add words (one by one or by pasting a tab-separated list), words (search,
+edit, delete), calendar, statistics, decks, and export / import.
 
-## Rozwój
+**Install on a Chromebook:** open the app's address in Chrome (the GitHub Pages URL below), then use the install
+icon at the right end of the address bar (or menu ⋮ → *Cast, save and share* → *Install page as app*). It then
+appears in the launcher like any other app.
+
+**Data:** the web app keeps its own database inside the browser (IndexedDB) on that device. There is no server and
+no account. To move progress between devices, export on one and import on the other, in either direction:
 
 ```sh
-npm run build       # kompilacja do dist/
-npm start           # zbuduj i uruchom
-npm test            # testy (vitest + ink-testing-library)
-npm run typecheck   # sprawdzenie typów (tsc)
+recall export recall.json        # on the Mac: file to import in the web app (Export / import screen)
+recall import recall-2026-12-15.json   # on the Mac: load a file exported from the web app
 ```
 
-Struktura:
+Importing adds new words, and for a word both sides have, keeps the copy that was reviewed more recently (with its
+schedule and review history). The export file is also a good backup.
+
+**Hosting:** `.github/workflows/web.yml` builds the app on every push to `develop` and publishes it on GitHub
+Pages at `https://<user>.github.io/recall/`. It needs Pages enabled once in the repository settings
+(*Settings → Pages → Source: GitHub Actions*).
+
+**Run locally:**
+
+```sh
+npm run web:dev       # development server with live reload
+npm run web:build     # production build in web/dist/
+npm run web:preview   # serve the production build
+```
+
+## Data
+
+By default the database lives in `~/.recall/recall.db`. Point to another path with `--db <file>` or the `RECALL_DB`
+environment variable. To back up, run `recall export backup.json` or simply copy the database file.
+The web app stores its data separately, in the browser; see [Web app](#web-app).
+
+## Development
+
+```sh
+npm run build       # compile to dist/
+npm start           # build and run
+npm test            # tests (vitest + ink-testing-library + testing-library/react)
+npm run typecheck   # type check (tsc), terminal and web app
+```
+
+Structure:
 
 ```
 src/
-  cli.ts             punkt wejścia: bez polecenia otwiera aplikację, z poleceniem działa jak zwykłe CLI
-  tui/               interaktywna aplikacja (Ink, czyli React w terminalu)
-    App.tsx          ramka i przełączanie ekranów
-    app-context.tsx  wspólny stan: baza, bieżąca talia, bieżący ekran
-    screens/         ekrany: menu, powtórka, dodawanie, słowa, statystyki, talie, eksport/import
-    components/      menu, pole tekstowe, podpowiedzi klawiszy, formularz nowej talii
-  review-session.ts  logika sesji powtórki, niezależna od interfejsu
-  review-queue.ts    kolejka sesji: zapomniane słowa wracają na koniec
-  store.ts           SQLite (node:sqlite): talie, karty, historia ocen, ustawienia
-  decks.ts           wybór bieżącej talii
-  exchange.ts        eksport i import JSON
-  word-list.ts       import listy słów z pliku TSV
-  format.ts          polskie formy: „za 3 dni”, „5 słów”
-  scheduler/         algorytmy: interfejs, skala ocen, FSRS, SM-2
-test/                testy jednostkowe i testy ekranów
+  cli.ts             entry point: without a command opens the app, with one works like a regular CLI
+  tui/               the interactive app (Ink, i.e. React in the terminal)
+    App.tsx          frame and screen switching
+    app-context.tsx  shared state: database, current deck, current screen
+    screens/         screens: menu, review, add words, words, statistics, calendar, decks, export/import
+    components/      menu, text field, key hints, day bar, new deck form
+  review-session.ts  review session logic, independent of the interface
+  review-queue.ts    session queue: forgotten words go back to the end
+  store.ts           storage: decks, cards, review history, settings
+  sql.ts             the small SQLite interface the store runs on
+  node-sqlite.ts     opens the store on Node's built-in node:sqlite
+  decks.ts           choosing the current deck
+  exchange.ts        JSON export and import
+  word-list.ts       importing a word list from a TSV file
+  format.ts          wording: "in 3 days", "5 words", "Fri 18 Dec"
+  scheduler/         algorithms: interface, grade scale, FSRS, SM-2
+test/                unit tests and screen tests
+web/                 the web app (Vite + React), reusing everything above except tui/, cli.ts, node-sqlite.ts
+  src/screens/       review, add words, words, calendar, statistics, decks, export/import, welcome
+  src/sqljs-database.ts  the store's SQLite interface on sql.js (SQLite compiled to WebAssembly)
+  src/persistence.ts saves the database file in IndexedDB after each change
+  test/              the store on sql.js and the web screens (jsdom)
 ```

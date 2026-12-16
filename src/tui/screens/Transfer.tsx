@@ -42,11 +42,11 @@ export function Transfer() {
         const data = exportCollection(store);
         writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
         const cards = data.decks.reduce((sum, deck) => sum + deck.cards.length, 0);
-        setResult({ text: `Zapisano ${countWords(cards)} do ${file}`, isError: false });
+        setResult({ text: `Saved ${countWords(cards)} to ${file}`, isError: false });
       } else {
         const summary = importCollection(store, JSON.parse(readFileSync(file, 'utf8')));
         setResult({
-          text: `Nowe talie: ${summary.decksCreated}, dodano ${countWords(summary.cardsAdded)}, pominięto: ${summary.cardsSkipped}.`,
+          text: `New decks: ${summary.decksCreated}, added: ${countWords(summary.cardsAdded)}, updated: ${summary.cardsUpdated}, unchanged: ${summary.cardsSkipped}.`,
           isError: false,
         });
         refresh();
@@ -61,25 +61,25 @@ export function Transfer() {
       <Box flexDirection="column">
         <Menu
           items={[
-            { value: 'export', label: 'Eksportuj do pliku', hint: 'wszystkie talie z historią, JSON', shortcut: 'e' },
-            { value: 'import', label: 'Importuj z pliku', hint: 'słowa, które już masz, zostaną pominięte', shortcut: 'i' },
+            { value: 'export', label: 'Export to file', hint: 'all decks with history, JSON', shortcut: 'e' },
+            { value: 'import', label: 'Import from file', hint: 'adds new words, keeps the newer progress', shortcut: 'i' },
           ]}
           onSelect={choose}
         />
-        <KeyHints hints={[['Enter', 'wybierz'], ['Esc', 'menu']]} />
+        <KeyHints hints={[['Enter', 'choose'], ['Esc', 'menu']]} />
       </Box>
     );
   }
 
   return (
     <Box flexDirection="column">
-      <Text>{action === 'export' ? 'Zapisz do pliku:' : 'Wczytaj z pliku:'}</Text>
+      <Text>{action === 'export' ? 'Save to file:' : 'Load from file:'}</Text>
       <Box gap={1}>
         <Text color="cyan">›</Text>
-        <TextInput value={path} onChange={setPath} onSubmit={run} placeholder="ścieżka do pliku .json" />
+        <TextInput value={path} onChange={setPath} onSubmit={run} placeholder="path to a .json file" />
       </Box>
       {result && <Text color={result.isError ? 'red' : 'green'}>{result.text}</Text>}
-      <KeyHints hints={[['Enter', action === 'export' ? 'zapisz' : 'wczytaj'], ['Esc', 'wróć']]} />
+      <KeyHints hints={[['Enter', action === 'export' ? 'save' : 'load'], ['Esc', 'back']]} />
     </Box>
   );
 }
