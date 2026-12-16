@@ -17,17 +17,17 @@ export function Stats() {
 
   return (
     <Box flexDirection="column">
-      <Row label="Słowa w talii" value={stats.cardCount} />
-      <Row label="Jeszcze nie powtarzane" value={stats.neverReviewed} />
-      <Row label="Do powtórki teraz" value={stats.dueNow} />
-      <Row label="Powtórzone dziś" value={stats.reviewedToday} />
+      <Row label="Words in deck" value={stats.cardCount} />
+      <Row label="Not reviewed yet" value={stats.neverReviewed} />
+      <Row label="Due now" value={stats.dueNow} />
+      <Row label="Reviewed today" value={stats.reviewedToday} />
       <Row
-        label="Zapamiętane (30 dni)"
+        label="Recalled (30 days)"
         value={stats.recentRecallRate === null ? '—' : formatPercent(stats.recentRecallRate)}
       />
 
       <Box flexDirection="column" marginTop={1}>
-        <Text bold>Powtórki w najbliższym tygodniu</Text>
+        <Text bold>Reviews in the coming week</Text>
         {stats.dueNextWeek.map((count, day) => (
           <DayBar
             key={day}
@@ -39,7 +39,7 @@ export function Stats() {
           />
         ))}
       </Box>
-      <Text dimColor>Dalsze dni: Kalendarz powtórek w menu.</Text>
+      <Text dimColor>Further ahead: Review calendar in the menu.</Text>
       <KeyHints hints={[['Esc', 'menu']]} />
     </Box>
   );

@@ -22,7 +22,7 @@ export function Words() {
 
   useInput((input, key) => {
     if (confirmingDelete) {
-      if (input === 't' && current) {
+      if (input === 'y' && current) {
         store.deleteCard(current.id);
         setSelected((index) => Math.max(0, Math.min(index, cards.length - 2)));
         refresh();
@@ -42,7 +42,7 @@ export function Words() {
   if (cards.length === 0) {
     return (
       <Box flexDirection="column">
-        <Text>Talia jest pusta. Dodaj słowa z menu.</Text>
+        <Text>The deck is empty. Add words from the menu.</Text>
         <KeyHints hints={[['Esc', 'menu']]} />
       </Box>
     );
@@ -52,7 +52,7 @@ export function Words() {
   return (
     <Box flexDirection="column">
       <Text dimColor>
-        {countWords(cards.length)}, od najbliższej powtórki ({selected + 1}/{cards.length})
+        {countWords(cards.length)}, soonest review first ({selected + 1}/{cards.length})
       </Text>
       <Box flexDirection="column" marginTop={1}>
         {visible.map((card) => {
@@ -69,7 +69,7 @@ export function Words() {
               <Box width={28}>
                 <Text wrap="truncate">{card.translation}</Text>
               </Box>
-              <Text dimColor>{daysUntilDue <= 0 ? 'do powtórki' : formatInterval(daysUntilDue)}</Text>
+              <Text dimColor>{daysUntilDue <= 0 ? 'due' : formatInterval(daysUntilDue)}</Text>
             </Box>
           );
         })}
@@ -77,10 +77,10 @@ export function Words() {
 
       {confirmingDelete && current ? (
         <Box marginTop={1}>
-          <Text color="red">Usunąć „{current.word}” razem z historią? (t/n)</Text>
+          <Text color="red">Delete "{current.word}" and its history? (y/n)</Text>
         </Box>
       ) : (
-        <KeyHints hints={[['↑↓', 'przewiń'], ['x', 'usuń'], ['Esc', 'menu']]} />
+        <KeyHints hints={[['↑↓', 'scroll'], ['x', 'delete'], ['Esc', 'menu']]} />
       )}
     </Box>
   );

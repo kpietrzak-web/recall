@@ -89,8 +89,8 @@ export function importCollection(store: Store, data: unknown): ImportSummary {
         summary.decksCreated++;
       } else if (deck.scheduler !== exported.scheduler) {
         throw new ImportError(
-          `Talia „${deck.name}” używa algorytmu ${deck.scheduler}, a plik ${exported.scheduler}. ` +
-            'Zmień nazwę talii w pliku albo zaimportuj do pustej bazy.',
+          `Deck "${deck.name}" uses the ${deck.scheduler} algorithm, but the file uses ${exported.scheduler}. ` +
+            'Rename the deck in the file or import into an empty database.',
         );
       }
 
@@ -115,7 +115,7 @@ export function importCollection(store: Store, data: unknown): ImportSummary {
           new Date(card.createdAt),
         );
         for (const review of card.reviews) {
-          if (!isGrade(review.grade)) throw new ImportError(`Nieprawidłowa ocena ${review.grade} przy „${card.word}”.`);
+          if (!isGrade(review.grade)) throw new ImportError(`Invalid grade ${review.grade} for "${card.word}".`);
           store.insertReview(added.id, {
             grade: review.grade,
             reviewedAt: new Date(review.reviewedAt),
@@ -138,20 +138,20 @@ export class ImportError extends Error {
 function parseExportFile(data: unknown): ExportFile {
   const file = data as Partial<ExportFile> | null;
   if (file?.format !== EXPORT_FORMAT) {
-    throw new ImportError('To nie jest plik eksportu z recall.');
+    throw new ImportError('This is not a recall export file.');
   }
   if (!SUPPORTED_VERSIONS.includes(file.version ?? 0)) {
-    throw new ImportError(`Nieobsługiwana wersja pliku: ${file.version}. Obsługiwane: ${SUPPORTED_VERSIONS.join(', ')}.`);
+    throw new ImportError(`Unsupported file version: ${file.version}. Supported: ${SUPPORTED_VERSIONS.join(', ')}.`);
   }
   if (!Array.isArray(file.decks)) {
-    throw new ImportError('W pliku brakuje listy talii.');
+    throw new ImportError('The file has no list of decks.');
   }
   for (const deck of file.decks) {
     if (typeof deck.name !== 'string' || !Array.isArray(deck.cards)) {
-      throw new ImportError('Talia w pliku nie ma nazwy albo listy kart.');
+      throw new ImportError('A deck in the file has no name or no list of cards.');
     }
     if (!(SCHEDULER_NAMES as readonly string[]).includes(deck.scheduler)) {
-      throw new ImportError(`Nieznany algorytm „${deck.scheduler}” w talii „${deck.name}”.`);
+      throw new ImportError(`Unknown algorithm "${deck.scheduler}" in deck "${deck.name}".`);
     }
   }
   return file as ExportFile;

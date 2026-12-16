@@ -29,7 +29,7 @@ export function Decks() {
     return (
       <Box flexDirection="column">
         <NewDeckForm onCreated={choose} />
-        <KeyHints hints={[['Enter', 'dalej'], ['Esc', 'anuluj']]} />
+        <KeyHints hints={[['Enter', 'next'], ['Esc', 'cancel']]} />
       </Box>
     );
   }
@@ -38,15 +38,15 @@ export function Decks() {
   const items: MenuItem<string>[] = [
     ...decks.map((deck) => ({
       value: deck.name,
-      label: deck.name === current.name ? `${deck.name} (bieżąca)` : deck.name,
-      hint: `${countWords(deck.cardCount)}, do powtórki ${deck.dueCount} · ${deck.scheduler}`,
+      label: deck.name === current.name ? `${deck.name} (current)` : deck.name,
+      hint: `${countWords(deck.cardCount)}, ${deck.dueCount} due · ${deck.scheduler}`,
     })),
-    { value: NEW_DECK, label: '+ Nowa talia', shortcut: 'n' },
+    { value: NEW_DECK, label: '+ New deck', shortcut: 'n' },
   ];
 
   return (
     <Box flexDirection="column">
-      <Text dimColor>Wybierz talię, na której chcesz pracować:</Text>
+      <Text dimColor>Choose the deck to work on:</Text>
       <Box marginTop={1}>
         <Menu
           items={items}
@@ -54,7 +54,7 @@ export function Decks() {
           onSelect={(name) => (name === NEW_DECK ? setIsCreating(true) : choose(store.findDeck(name)!))}
         />
       </Box>
-      <KeyHints hints={[['Enter', 'wybierz'], ['n', 'nowa talia'], ['Esc', 'menu']]} />
+      <KeyHints hints={[['Enter', 'choose'], ['n', 'new deck'], ['Esc', 'menu']]} />
     </Box>
   );
 }
