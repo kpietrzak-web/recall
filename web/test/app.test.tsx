@@ -42,7 +42,7 @@ afterEach(cleanup);
 describe('web app', () => {
   it('opens on the menu, like the terminal app', () => {
     startApp([['olá', 'cześć']]);
-    expect(screen.getByText('recall')).toBeTruthy();
+    expect(screen.getByText('Bea Girl')).toBeTruthy();
     expect(screen.getByText('· Menu')).toBeTruthy();
     expect(screen.getByText('1 due')).toBeTruthy();
     expect(screen.getByText('deck: portuguese')).toBeTruthy();
@@ -83,6 +83,7 @@ describe('web app', () => {
   it('adds a word field by field', () => {
     const store = startApp([['sim', 'tak']]);
     press('2');
+    press('2'); // type them in
     for (const [label, value] of [
       ['Word', 'obrigado'],
       ['Pronunciation', 'o-bri-GA-du'],
@@ -108,11 +109,36 @@ describe('web app', () => {
   it('starts with a first-run menu and creates a deck', () => {
     const store = startApp();
     expect(screen.getByText('· First run')).toBeTruthy();
-    press('2');
+    press('1');
     fireEvent.change(screen.getByLabelText('Deck name'), { target: { value: 'portuguese' } });
     press('Enter');
     press('Enter'); // FSRS
     expect(store.findDeck('portuguese')).toMatchObject({ scheduler: 'fsrs' });
     expect(screen.getByText('· Add words')).toBeTruthy();
+  });
+
+  it('adds ready-made words in the word bank order, continuing where it left off', async () => {
+    const store = startApp([['sim', 'tak']]);
+    const deck = store.findDeck('portuguese')!;
+    const bank = (await import('../src/word-banks.ts')).WORD_BANKS[0]!;
+    const words = (await bank.load()).words.map((word) => word.word);
+
+    press('2');
+    press('1'); // ready-made
+    await screen.findByText(/In this deck/);
+    for (const batch of ['2', '1']) {
+      fireEvent.change(screen.getByLabelText('How many words'), { target: { value: batch } });
+      press('Enter');
+    }
+    const added = store.listCards(deck.id).map((card) => card.word);
+    expect(added.filter((word) => word !== 'sim').sort()).toEqual(words.slice(0, 3).sort());
+    expect(screen.getByText(/Added 1 word:/)).toBeTruthy();
+  });
+
+  it('goes back to the main menu from the title', () => {
+    startApp([['sim', 'tak']]);
+    press('4');
+    fireEvent.click(screen.getByTitle('Main menu'));
+    expect(screen.getByText('· Menu')).toBeTruthy();
   });
 });
