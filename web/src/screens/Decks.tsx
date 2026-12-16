@@ -28,7 +28,7 @@ export function Decks() {
     return (
       <>
         <NewDeckForm onCreated={choose} />
-        <KeyHints hints={[['Enter', 'next'], ['Esc', 'cancel', () => setIsCreating(false)]]} />
+        <KeyHints hints={[['Enter', 'create'], ['Esc', 'cancel', () => setIsCreating(false)]]} />
       </>
     );
   }

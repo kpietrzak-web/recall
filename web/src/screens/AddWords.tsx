@@ -119,8 +119,8 @@ export function AddWords() {
       <div className="block">
         <Menu<Mode>
           items={[
-            { value: 'ready-made', shortcut: '1', label: 'Ready-made words', hint: `${WORD_BANKS[0]!.label}, most useful first` },
-            { value: 'manual', shortcut: '2', label: 'Type them in', hint: 'word, pronunciation, translation, example' },
+            { value: 'manual', shortcut: '1', label: 'Type them in', hint: 'word, pronunciation, translation, example' },
+            { value: 'ready-made', shortcut: '2', label: 'Ready-made words', hint: `${WORD_BANKS[0]!.label}, most useful first` },
           ]}
           onSelect={setMode}
         />

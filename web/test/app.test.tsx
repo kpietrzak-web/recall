@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadSchedulers } from '../../src/scheduler/index.ts';
 import { Store } from '../../src/store.ts';
 import { App } from '../src/App.tsx';
-import { AppProvider } from '../src/app-state.tsx';
+import { AppProvider, ensureFirstDeck } from '../src/app-state.tsx';
 import { sqlJsDatabase } from '../src/sqljs-database.ts';
 
 // jsdom doesn't lay out pages, so it has no scrolling.
@@ -22,6 +22,7 @@ function startApp(words: Array<[string, string]> = []) {
       store.addCard(deck.id, { word, translation, example: '', pronunciation: '' }, schedulers.fsrs.newSchedule(new Date()));
     }
   }
+  ensureFirstDeck(store);
   render(
     <AppProvider store={store} schedulers={schedulers}>
       <App />
@@ -83,7 +84,7 @@ describe('web app', () => {
   it('adds a word field by field', () => {
     const store = startApp([['sim', 'tak']]);
     press('2');
-    press('2'); // type them in
+    press('1'); // type them in
     for (const [label, value] of [
       ['Word', 'obrigado'],
       ['Pronunciation', 'o-bri-GA-du'],
@@ -106,15 +107,21 @@ describe('web app', () => {
     expect(store.listCards(store.findDeck('portuguese')!.id)).toEqual([]);
   });
 
-  it('starts with a first-run menu and creates a deck', () => {
+  it('starts a fresh install on the menu, with a deck ready', () => {
     const store = startApp();
-    expect(screen.getByText('· First run')).toBeTruthy();
-    press('1');
-    fireEvent.change(screen.getByLabelText('Deck name'), { target: { value: 'portuguese' } });
+    expect(screen.getByText('· Menu')).toBeTruthy();
+    expect(screen.getByText('deck: English')).toBeTruthy();
+    expect(store.findDeck('English')).toMatchObject({ scheduler: 'fsrs' });
+  });
+
+  it('creates another deck with just a name', () => {
+    const store = startApp([['sim', 'tak']]);
+    press('6');
+    press('n');
+    fireEvent.change(screen.getByLabelText('Deck name'), { target: { value: 'Spanish' } });
     press('Enter');
-    press('Enter'); // FSRS
-    expect(store.findDeck('portuguese')).toMatchObject({ scheduler: 'fsrs' });
-    expect(screen.getByText('· Add words')).toBeTruthy();
+    expect(store.findDeck('Spanish')).toMatchObject({ scheduler: 'fsrs' });
+    expect(screen.getByText('deck: Spanish')).toBeTruthy();
   });
 
   it('adds ready-made words in the word bank order, continuing where it left off', async () => {
@@ -124,7 +131,7 @@ describe('web app', () => {
     const words = (await bank.load()).words.map((word) => word.word);
 
     press('2');
-    press('1'); // ready-made
+    press('2'); // ready-made
     await screen.findByText(/In this deck/);
     for (const batch of ['2', '1']) {
       fireEvent.change(screen.getByLabelText('How many words'), { target: { value: batch } });

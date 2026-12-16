@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { loadSchedulers } from '../../src/scheduler/index.ts';
 import { App } from './App.tsx';
-import { AppProvider } from './app-state.tsx';
+import { AppProvider, ensureFirstDeck } from './app-state.tsx';
 import { openBrowserStore } from './persistence.ts';
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
@@ -22,6 +22,7 @@ const root = createRoot(document.getElementById('root')!);
 
 try {
   const [store, schedulers] = await Promise.all([openBrowserStore(), loadSchedulers()]);
+  ensureFirstDeck(store);
   root.render(
     <StrictMode>
       <AppProvider store={store} schedulers={schedulers}>
