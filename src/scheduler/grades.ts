@@ -12,12 +12,12 @@ export type Grade = (typeof GRADES)[number];
 export const FAILED_RECALL_THRESHOLD = 3;
 
 export const GRADE_LABELS: Record<Grade, { name: string; hint: string }> = {
-  0: { name: 'Pustka', hint: 'nic nie pamiętam' },
-  1: { name: 'Źle', hint: 'nie pamiętam, ale odpowiedź brzmi znajomo' },
-  2: { name: 'Prawie', hint: 'pomyliłem się, ale byłem blisko' },
-  3: { name: 'Z trudem', hint: 'pamiętam, ale z dużym wysiłkiem' },
-  4: { name: 'Dobrze', hint: 'pamiętam, odstęp był w sam raz' },
-  5: { name: 'Idealnie', hint: 'od razu, mogło być później' },
+  0: { name: 'Blackout', hint: 'no memory at all' },
+  1: { name: 'Wrong', hint: "didn't remember, but the answer looks familiar" },
+  2: { name: 'Almost', hint: 'wrong, but close' },
+  3: { name: 'Hard', hint: 'remembered with real effort' },
+  4: { name: 'Good', hint: 'remembered; the interval was right' },
+  5: { name: 'Perfect', hint: 'instantly; could have waited longer' },
 };
 
 export function isGrade(value: unknown): value is Grade {
