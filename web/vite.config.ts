@@ -19,8 +19,8 @@ export default defineConfig({
         name: 'Bea Girl',
         short_name: 'Bea Girl',
         description: 'Learn English vocabulary with spaced repetition.',
-        theme_color: '#1f6feb',
-        background_color: '#0d1117',
+        theme_color: '#00602b',
+        background_color: '#00602b',
         display: 'standalone',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

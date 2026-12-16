@@ -21,10 +21,10 @@ export function Field({ label, value, onChange, onSubmit, isActive, onActivate, 
 
   return (
     <label className={`field${isActive ? ' active' : ''}`} onClick={onActivate}>
-      <span className={isActive ? 'cyan' : 'dim'} style={{ width: `${labelWidth}ch` }}>
+      <span className={isActive ? 'accent' : 'dim'} style={{ width: `${labelWidth}ch` }}>
         {label}
       </span>
-      <span className={isActive ? 'cyan' : 'dim'}>›</span>
+      <span className={isActive ? 'accent' : 'dim'}>›</span>
       {isActive ? (
         <input
           ref={input}

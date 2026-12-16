@@ -33,7 +33,7 @@ export function App() {
           title="Main menu"
           onClick={() => navigate('home')}
         >
-          <span className="cyan bold">{APP_NAME}</span>
+          <span className="accent bold">{APP_NAME}</span>
           <span className="dim"> · {title}</span>
         </span>
         <span className="dim">deck: {deck?.name}</span>

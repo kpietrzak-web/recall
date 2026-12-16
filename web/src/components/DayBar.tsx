@@ -17,7 +17,7 @@ export function DayBar({ date, today, count, scale, highlight = false }: DayBarP
   return (
     <div className={`day-bar${empty ? ' dim' : ''}${highlight ? ' bold' : ''}`}>
       <span className="day">{formatDayLabel(date, today)}</span>
-      <span className="cyan bar">{'■'.repeat(Math.round((count / Math.max(1, scale)) * MAX_BAR))}</span>
+      <span className="accent bar">{'■'.repeat(Math.round((count / Math.max(1, scale)) * MAX_BAR))}</span>
       <span>{count}</span>
     </div>
   );
