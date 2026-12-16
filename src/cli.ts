@@ -6,7 +6,8 @@ import { currentDeck, setCurrentDeck } from './decks.ts';
 import { exportCollection, ImportError, importCollection } from './exchange.ts';
 import { countWords, formatDayLabel, formatInterval, formatPercent } from './format.ts';
 import { createScheduler, SCHEDULER_NAMES, type SchedulerName } from './scheduler/index.ts';
-import { Store, type Deck, type WordFields } from './store.ts';
+import { openStore } from './node-sqlite.ts';
+import type { Deck, Store, WordFields } from './store.ts';
 import { startTui } from './tui/run.tsx';
 import { parseWordList } from './word-list.ts';
 
@@ -22,13 +23,13 @@ const program = new Command()
   .option('--db <path>', 'plik bazy danych', defaultDatabasePath())
   .action(() => withStore((store) => startTui(store)));
 
-function openStore(): Store {
-  return new Store(program.opts<{ db: string }>().db);
+function openDatabase(): Store {
+  return openStore(program.opts<{ db: string }>().db);
 }
 
 /** Opens the store, runs `work`, and always closes the store afterwards. */
 async function withStore(work: (store: Store) => void | Promise<void>): Promise<void> {
-  const store = openStore();
+  const store = openDatabase();
   try {
     await work(store);
   } finally {

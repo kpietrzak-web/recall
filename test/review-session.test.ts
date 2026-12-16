@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { acceptedAnswers, isSameAnswer, ReviewSession } from '../src/review-session.ts';
 import { createSm2Scheduler } from '../src/scheduler/sm2.ts';
-import { Store } from '../src/store.ts';
+import { openStore } from '../src/node-sqlite.ts';
 
 const scheduler = createSm2Scheduler();
 const now = new Date('2026-03-10T12:00:00Z');
 
 function deckWith(words: string[]) {
-  const store = new Store(':memory:');
+  const store = openStore(':memory:');
   const deck = store.createDeck('portugalski', 'sm2', now);
   for (const word of words) store.addCard(deck.id, { word, translation: '-', example: '', pronunciation: '' }, scheduler.newSchedule(now), now);
   return { store, deck };

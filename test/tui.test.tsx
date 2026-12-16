@@ -2,7 +2,8 @@ import { render } from 'ink-testing-library';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatDayLabel } from '../src/format.ts';
 import { loadSchedulers } from '../src/scheduler/index.ts';
-import { Store } from '../src/store.ts';
+import { openStore } from '../src/node-sqlite.ts';
+import type { Store } from '../src/store.ts';
 import { App } from '../src/tui/App.tsx';
 import { AppProvider, type Screen } from '../src/tui/app-context.tsx';
 
@@ -37,7 +38,7 @@ async function press(app: ReturnType<typeof startApp>, ...keys: string[]) {
 }
 
 function storeWithDeck(words: Array<[string, string]> = []) {
-  const store = new Store(':memory:');
+  const store = openStore(':memory:');
   const deck = store.createDeck('portugalski', 'fsrs');
   for (const [word, translation] of words) {
     store.addCard(deck.id, { word, translation, example: '', pronunciation: '' }, schedulers.fsrs.newSchedule(new Date()));
@@ -47,7 +48,7 @@ function storeWithDeck(words: Array<[string, string]> = []) {
 
 describe('interactive app', () => {
   it('asks for a first deck on an empty database, then opens the add-words form', async () => {
-    const store = new Store(':memory:');
+    const store = openStore(':memory:');
     const app = startApp(store);
     expect(app.lastFrame()).toContain('Załóż pierwszą talię');
 

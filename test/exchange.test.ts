@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { exportCollection, ImportError, importCollection } from '../src/exchange.ts';
 import { createSm2Scheduler } from '../src/scheduler/sm2.ts';
-import { Store } from '../src/store.ts';
+import { openStore } from '../src/node-sqlite.ts';
+import type { Store } from '../src/store.ts';
 
 const scheduler = createSm2Scheduler();
 const now = new Date('2026-03-10T12:00:00Z');
 
 function storeWithHistory(): Store {
-  const store = new Store(':memory:');
+  const store = openStore(':memory:');
   const deck = store.createDeck('portugalski', 'sm2', now);
   const card = store.addCard(
     deck.id,
@@ -29,7 +30,7 @@ describe('export and import', () => {
     const source = storeWithHistory();
     const exported = exportCollection(source, now);
 
-    const target = new Store(':memory:');
+    const target = openStore(':memory:');
     expect(importCollection(target, throughJson(exported))).toEqual({ decksCreated: 1, cardsAdded: 1, cardsSkipped: 0 });
     expect(exportCollection(target, now)).toEqual(exported);
   });
@@ -51,18 +52,18 @@ describe('export and import', () => {
       })),
     };
 
-    const target = new Store(':memory:');
+    const target = openStore(':memory:');
     importCollection(target, throughJson(versionOne));
     expect(target.listCards(target.findDeck('portugalski')!.id)[0]?.pronunciation).toBe('');
   });
 
   it('rejects a file that is not a recall export', () => {
-    expect(() => importCollection(new Store(':memory:'), { hello: 'world' })).toThrow(ImportError);
+    expect(() => importCollection(openStore(':memory:'), { hello: 'world' })).toThrow(ImportError);
   });
 
   it('refuses to mix algorithms within one deck and leaves the database untouched', () => {
     const exported = exportCollection(storeWithHistory(), now);
-    const target = new Store(':memory:');
+    const target = openStore(':memory:');
     target.createDeck('portugalski', 'fsrs', now);
 
     expect(() => importCollection(target, throughJson(exported))).toThrow(/używa algorytmu fsrs/);
