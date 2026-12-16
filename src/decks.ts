@@ -1,5 +1,7 @@
-import { CURRENT_DECK_SETTING } from './config.ts';
 import type { Deck, Store } from './store.ts';
+
+/** Settings key holding the name of the deck used when none is named. */
+export const CURRENT_DECK_SETTING = 'current-deck';
 
 /** The deck chosen with "use", or the first one there is, or none for an empty database. */
 export function currentDeck(store: Store): Deck | undefined {

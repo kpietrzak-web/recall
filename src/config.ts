@@ -6,5 +6,4 @@ export function defaultDatabasePath(): string {
   return process.env.RECALL_DB ?? join(homedir(), '.recall', 'recall.db');
 }
 
-/** Settings key holding the name of the deck used when `--deck` is omitted. */
-export const CURRENT_DECK_SETTING = 'current-deck';
+export { CURRENT_DECK_SETTING } from './decks.ts';
