@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { APP_NAME } from './app-name.ts';
 import { useAppState, type Screen } from './app-state.tsx';
 import { AddWords } from './screens/AddWords.tsx';
 import { Calendar } from './screens/Calendar.tsx';
@@ -23,14 +24,19 @@ const SCREENS: Record<Screen, { title: string; Component: () => ReactNode }> = {
 
 /** Like the terminal app: a framed title line, then one screen at a time. */
 export function App() {
-  const { deck, screen } = useAppState();
+  const { deck, screen, navigate } = useAppState();
   const { title, Component } = deck ? SCREENS[screen] : { title: 'First run', Component: Welcome };
 
   return (
     <div className="terminal">
       <header className="title-box">
-        <span>
-          <span className="cyan bold">recall</span>
+        <span
+          className="title"
+          role="link"
+          title="Main menu"
+          onClick={() => deck && navigate('home')}
+        >
+          <span className="cyan bold">{APP_NAME}</span>
           <span className="dim"> · {title}</span>
         </span>
         {deck && <span className="dim">deck: {deck.name}</span>}

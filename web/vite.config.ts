@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 /**
- * The web app: an installable PWA that works offline.
+ * The web app ("Bea Girl"): an installable PWA that works offline.
  * BASE_PATH is the folder it is served from, e.g. /recall/ on GitHub Pages.
  */
 export default defineConfig({
@@ -16,9 +16,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'recall: vocabulary with spaced repetition',
-        short_name: 'recall',
-        description: 'Learn vocabulary with spaced repetition and a 0–5 grade scale.',
+        name: 'Bea Girl',
+        short_name: 'Bea Girl',
+        description: 'Learn English vocabulary with spaced repetition.',
         theme_color: '#1f6feb',
         background_color: '#0d1117',
         display: 'standalone',
