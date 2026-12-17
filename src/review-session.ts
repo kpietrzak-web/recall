@@ -6,8 +6,6 @@ export interface GradeOutcome {
   schedule: Schedule;
   /** True when the word will be shown again later in this session. */
   comesBack: boolean;
-  /** The number of the batch this grade completed, if another one follows. */
-  finishedBatch: number | undefined;
 }
 
 /**
@@ -38,15 +36,6 @@ export class ReviewSession {
     return this.queue.remaining;
   }
 
-  /** The current batch, counting from 1. */
-  get batchNumber(): number {
-    return this.queue.batchNumber;
-  }
-
-  get batchCount(): number {
-    return this.queue.batchCount;
-  }
-
   get reviewed(): number {
     return GRADES.reduce<number>((sum, grade) => sum + this.gradeCounts[grade], 0);
   }
@@ -61,10 +50,8 @@ export class ReviewSession {
     this.gradeCounts[grade]++;
 
     const comesBack = this.queue.requeueIfDueSoon(card, schedule, now);
-    const batch = this.queue.batchNumber;
     this.currentCard = this.queue.next();
-    const finishedBatch = this.queue.batchNumber > batch ? batch : undefined;
-    return { schedule, comesBack, finishedBatch };
+    return { schedule, comesBack };
   }
 }
 

@@ -17,7 +17,6 @@ export function Review() {
   const [phase, setPhase] = useState<Phase>('question');
   const [typed, setTyped] = useState('');
   const [lastOutcome, setLastOutcome] = useState<string>();
-  const [finishedBatch, setFinishedBatch] = useState<number>();
   // The Enter that reveals the answer must not also grade it.
   const [gradeKeysReady, setGradeKeysReady] = useState(false);
   const card = session.current;
@@ -35,9 +34,8 @@ export function Review() {
 
   function grade(value: Grade) {
     if (!card) return;
-    const { schedule, comesBack, finishedBatch } = session.grade(value);
-    setLastOutcome(`"${card.word}": ${comesBack ? 'comes back later in this batch' : `next review ${formatInterval(schedule.intervalDays)}`}`);
-    setFinishedBatch(finishedBatch);
+    const { schedule, comesBack } = session.grade(value);
+    setLastOutcome(`"${card.word}": ${comesBack ? 'comes back later in this session' : `next review ${formatInterval(schedule.intervalDays)}`}`);
     setTyped('');
     setPhase('question');
     refresh();
@@ -62,15 +60,9 @@ export function Review() {
   return (
     <>
       {lastOutcome && <p className="dim">→ {lastOutcome}</p>}
-      {finishedBatch && (
-        <p className="green">
-          ✓ Batch {finishedBatch} of {session.batchCount} done. A good moment for a break.
-        </p>
-      )}
       <div className="block">
         <p className="dim">
           Word {session.reviewed + 1} · {session.remaining} left after this one
-          {session.batchCount > 1 && ` · batch ${session.batchNumber} of ${session.batchCount}`}
         </p>
         <p className="highlight bold word">{card.word}</p>
         {card.pronunciation && <p className="dim">[{card.pronunciation}]</p>}

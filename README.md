@@ -87,8 +87,8 @@ You see a word. Type the translation or press Enter to reveal the answer. Then g
 | 1 Wrong | didn't remember, but the answer looks familiar | the word comes back in a few minutes |
 | 0 Blackout | no memory at all | the word comes back in a few minutes |
 
-Words come in batches of 20. A word that comes back in a few minutes shows up again at the end of its batch,
-and the next batch starts only when every word in the current one is done. (In a deck using SM-2,
+You review in a loop of 20 words. A word that comes back in a few minutes stays in the loop and shows up again
+after the others; when a word is scheduled for later, the next one waiting takes its place. (In a deck using SM-2,
 a forgotten word comes back the next day.) Esc ends the review.
 Grades given so far stay saved in the database.
 
@@ -190,7 +190,7 @@ src/
     screens/         screens: menu, review, add words, words, statistics, calendar, decks, export/import
     components/      menu, text field, key hints, day bar, new deck form
   review-session.ts  review session logic, independent of the interface
-  review-queue.ts    session queue: batches of 20, forgotten words go back to the end of theirs
+  review-queue.ts    session queue: a loop of 20 words, forgotten ones stay in it
   store.ts           storage: decks, cards, review history, settings
   sql.ts             the small SQLite interface the store runs on
   node-sqlite.ts     opens the store on Node's built-in node:sqlite

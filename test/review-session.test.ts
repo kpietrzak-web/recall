@@ -38,14 +38,6 @@ describe('ReviewSession', () => {
     expect(session.current).toBeUndefined();
   });
 
-  it('reports a finished batch only when another one follows', () => {
-    const { store, deck } = deckWith(Array.from({ length: 21 }, (_, index) => `word ${index + 1}`));
-    const session = new ReviewSession(store, scheduler, deck, undefined, now);
-    const finished = Array.from({ length: 21 }, () => session.grade(4, now).finishedBatch);
-    expect(finished.flatMap((batch, index) => (batch ? [[index + 1, batch]] : []))).toEqual([[20, 1]]);
-    expect(session.current).toBeUndefined();
-  });
-
   it('refuses to grade once the session is over', () => {
     const { store, deck } = deckWith([]);
     expect(() => new ReviewSession(store, scheduler, deck, undefined, now).grade(4, now)).toThrow();
