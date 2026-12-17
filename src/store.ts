@@ -1,3 +1,4 @@
+import { daysBetween, startOfDay } from './day.ts';
 import type { Grade, Json, Schedule, SchedulerName } from './scheduler/index.ts';
 import type { SqlDatabase, SqlValue } from './sql.ts';
 
@@ -46,7 +47,7 @@ export interface DeckStats {
 }
 
 export interface DayForecast {
-  /** Midnight (local time) at the start of the day. */
+  /** When the day starts (4 a.m. local time). */
   date: Date;
   /** Words due that day. Today also counts everything already overdue. */
   count: number;
@@ -120,11 +121,11 @@ export class Store {
     const rows = this.many<DeckRow & { card_count: number; due_count: number }>(
       `SELECT decks.*,
               COUNT(cards.id) AS card_count,
-              COUNT(CASE WHEN cards.due_at <= ? THEN 1 END) AS due_count
+              COUNT(CASE WHEN cards.due_at < ? THEN 1 END) AS due_count
        FROM decks LEFT JOIN cards ON cards.deck_id = decks.id
        GROUP BY decks.id
        ORDER BY decks.name`,
-      now.toISOString(),
+      startOfDay(now, 1).toISOString(),
     );
 
     return rows.map((row) => ({
@@ -174,12 +175,12 @@ export class Store {
     return this.many<CardRow>('SELECT * FROM cards WHERE deck_id = ? ORDER BY due_at', deckId).map(toCard);
   }
 
-  /** Cards due at `now`, most overdue first. */
+  /** Cards due by the end of today, most overdue first. */
   dueCards(deckId: number, now: Date, limit = Number.MAX_SAFE_INTEGER): Card[] {
     return this.many<CardRow>(
-      'SELECT * FROM cards WHERE deck_id = ? AND due_at <= ? ORDER BY due_at LIMIT ?',
+      'SELECT * FROM cards WHERE deck_id = ? AND due_at < ? ORDER BY due_at LIMIT ?',
       deckId,
-      now.toISOString(),
+      startOfDay(now, 1).toISOString(),
       limit,
     ).map(toCard);
   }
@@ -248,15 +249,15 @@ export class Store {
   // ── Statistics ───────────────────────────────────────────────────────────
 
   deckStats(deckId: number, now: Date): DeckStats {
-    const startOfToday = startOfLocalDay(now);
+    const startOfToday = startOfDay(now);
     const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
     const cards = this.one<{ card_count: number; due_now: number; never_reviewed: number }>(
       `SELECT COUNT(*) AS card_count,
-                COUNT(CASE WHEN due_at <= ? THEN 1 END) AS due_now,
+                COUNT(CASE WHEN due_at < ? THEN 1 END) AS due_now,
                 COUNT(CASE WHEN NOT EXISTS (SELECT 1 FROM reviews WHERE reviews.card_id = cards.id) THEN 1 END) AS never_reviewed
          FROM cards WHERE deck_id = ?`,
-      now.toISOString(),
+      startOfDay(now, 1).toISOString(),
       deckId,
     )!;
 
@@ -282,21 +283,21 @@ export class Store {
   }
 
   /**
-   * How many words fall due on each of the next `days` days, counted by local
-   * calendar day. Only reviews already scheduled are counted: words you review
+   * How many words fall due on each of the next `days` days, counted by
+   * the app's days (see day.ts). Only reviews already scheduled are counted: words you review
    * meanwhile will add their own later reviews.
    */
   dueForecast(deckId: number, now: Date, days: number): DayForecast[] {
-    const today = startOfLocalDay(now);
-    const forecast = Array.from({ length: days }, (_, day) => ({ date: startOfLocalDay(now, day), count: 0 }));
+    const today = startOfDay(now);
+    const forecast = Array.from({ length: days }, (_, day) => ({ date: startOfDay(now, day), count: 0 }));
 
     const rows = this.many<{ due_at: string }>(
       'SELECT due_at FROM cards WHERE deck_id = ? AND due_at < ?',
       deckId,
-      startOfLocalDay(now, days).toISOString(),
+      startOfDay(now, days).toISOString(),
     );
     for (const { due_at } of rows) {
-      const day = Math.max(0, calendarDaysBetween(today, new Date(due_at)));
+      const day = Math.max(0, daysBetween(today, new Date(due_at)));
       forecast[day]!.count++;
     }
     return forecast;
@@ -392,13 +393,4 @@ function toCard(row: CardRow): Card {
       memory: JSON.parse(row.memory) as Json,
     },
   };
-}
-
-function startOfLocalDay(date: Date, plusDays = 0): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + plusDays);
-}
-
-/** Whole calendar days from `from` to `to`; rounding absorbs daylight-saving hour shifts. */
-function calendarDaysBetween(from: Date, to: Date): number {
-  return Math.round((startOfLocalDay(to).getTime() - startOfLocalDay(from).getTime()) / 86_400_000);
 }

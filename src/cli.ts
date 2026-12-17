@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { CURRENT_DECK_SETTING, defaultDatabasePath } from './config.ts';
 import { currentDeck, setCurrentDeck } from './decks.ts';
 import { exportCollection, ImportError, importCollection } from './exchange.ts';
+import { daysBetween } from './day.ts';
 import { countWords, formatDayLabel, formatInterval, formatPercent, pluralize } from './format.ts';
 import { createScheduler, SCHEDULER_NAMES, type SchedulerName } from './scheduler/index.ts';
 import { openStore } from './node-sqlite.ts';
@@ -146,10 +147,9 @@ program
   .action((options: { deck?: string }) =>
     withStore((store) => {
       const deck = resolveDeck(store, options.deck);
-      const now = Date.now();
+      const now = new Date();
       for (const card of store.listCards(deck.id)) {
-        const days = (card.schedule.dueAt.getTime() - now) / 86_400_000;
-        const due = days <= 0 ? 'now' : formatInterval(days);
+        const due = formatInterval(daysBetween(now, card.schedule.dueAt));
         console.log(`${card.word} — ${card.translation}  (${due})`);
       }
     }),
@@ -178,7 +178,7 @@ program
       const stats = store.deckStats(deck.id, new Date());
       console.log(`Deck "${deck.name}" [${deck.scheduler}]`);
       console.log(`  words: ${stats.cardCount}, not reviewed yet: ${stats.neverReviewed}`);
-      console.log(`  due now: ${stats.dueNow}, reviewed today: ${stats.reviewedToday}`);
+      console.log(`  due today: ${stats.dueNow}, reviewed today: ${stats.reviewedToday}`);
       console.log(
         `  recalled in the last 30 days: ${stats.recentRecallRate === null ? '—' : formatPercent(stats.recentRecallRate)}`,
       );

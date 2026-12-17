@@ -83,12 +83,16 @@ You see a word. Type the translation or press Enter to reveal the answer. Then g
 | 5 Perfect | instantly; could have waited longer | the interval grows a lot |
 | 4 Good | remembered; the interval was right | the interval grows normally |
 | 3 Hard | remembered with real effort | the interval grows a little |
-| 2 Almost | wrong, but close | the word comes back in a few minutes |
-| 1 Wrong | didn't remember, but the answer looks familiar | the word comes back in a few minutes |
-| 0 Blackout | no memory at all | the word comes back in a few minutes |
+| 2 Almost | wrong, but close | the word comes back today, in the same session |
+| 1 Wrong | didn't remember, but the answer looks familiar | the word comes back today, in the same session |
+| 0 Blackout | no memory at all | the word comes back today, in the same session |
 
-You review in a loop of 20 words. A word that comes back in a few minutes stays in the loop and shows up again
-after the others; when a word is scheduled for later, the next one waiting takes its place. (In a deck using SM-2,
+The app plans in whole days: after a grade of 0–2 the word is for today again, after 3–5 for tomorrow at the
+earliest. A new day starts at 4 a.m. (`src/day.ts`), so a late evening still counts as today, and all of a day's words
+are due from its start.
+
+You review in a loop of 20 words. A forgotten word stays in the loop and shows up again after the others; when a word
+moves to another day, the next one waiting takes its place. (In a deck using SM-2,
 a forgotten word comes back the next day.) Esc ends the review.
 Grades given so far stay saved in the database.
 
@@ -197,6 +201,7 @@ src/
   decks.ts           choosing the current deck
   exchange.ts        JSON export and import
   word-list.ts       importing a word list from a TSV file
+  day.ts             when a day starts (4 a.m.) and counting days
   format.ts          wording: "in 3 days", "5 words", "Fri 18 Dec"
   scheduler/         algorithms: interface, grade scale, FSRS, SM-2
 test/                unit tests and screen tests

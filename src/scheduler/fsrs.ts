@@ -1,5 +1,5 @@
 import { DefaultScheduler, Rating, type DefaultSchedulerCard } from 'ts-fsrs';
-import type { Grade } from './grades.ts';
+import { isFailedRecall, type Grade } from './grades.ts';
 import { maxNextIntervalDays } from './gradual-growth.ts';
 import { addDays, type Json, type Schedule, type Scheduler } from './scheduler.ts';
 
@@ -39,14 +39,15 @@ export async function createFsrsScheduler(options: FsrsOptions = {}): Promise<Sc
     review(schedule, grade, now) {
       const card = fromMemory(schedule.memory);
       const { card: reviewed } = fsrs.review({ card, grade: toFsrsRating(grade), now });
-      if (options.gradualGrowth === false) return toSchedule(reviewed);
+      if (isFailedRecall(grade)) return toSchedule(withInterval(reviewed, 0, now));
+      if (options.gradualGrowth === false) return toSchedule(withInterval(reviewed, wholeDays(reviewed.scheduledDays), now));
 
       const limit = maxNextIntervalDays(
         { lastReviewAt: card.lastReviewAt, intervalDays: card.scheduledDays },
         grade,
         now,
       );
-      return toSchedule(reviewed.scheduledDays > limit ? shortenInterval(reviewed, limit, now) : reviewed);
+      return toSchedule(withInterval(reviewed, wholeDays(Math.min(reviewed.scheduledDays, limit)), now));
     },
   };
 }
@@ -64,10 +65,19 @@ export function toFsrsRating(grade: Grade) {
 }
 
 /**
- * Brings the review forward. FSRS copes with early reviews: its memory model
- * sees the shorter gap next time and grows stability accordingly.
+ * FSRS would repeat a barely learned word after some minutes or hours. The app
+ * plans in days: a forgotten word is for today again, a remembered one for
+ * tomorrow at the earliest.
  */
-function shortenInterval(card: FsrsCard, intervalDays: number, now: Date): FsrsCard {
+function wholeDays(intervalDays: number): number {
+  return Math.max(1, Math.round(intervalDays));
+}
+
+/**
+ * Moves the review. FSRS copes with early and late reviews: its memory model
+ * sees the real gap next time and updates stability accordingly.
+ */
+function withInterval(card: FsrsCard, intervalDays: number, now: Date): FsrsCard {
   return { ...card, scheduledDays: intervalDays, dueAt: addDays(now, intervalDays) };
 }
 

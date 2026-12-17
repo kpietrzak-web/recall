@@ -1,7 +1,8 @@
 import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import { useState } from 'react';
-import { formatDate, formatInterval } from '../../format.ts';
+import { daysBetween, startOfDay } from '../../day.ts';
+import { formatDayLabel, formatInterval } from '../../format.ts';
 import { isSameAnswer, ReviewSession } from '../../review-session.ts';
 import { type Grade, GRADE_LABELS, GRADES, isGrade } from '../../scheduler/index.ts';
 import { useDeckState } from '../app-context.tsx';
@@ -37,7 +38,7 @@ export function Review() {
     if ((key.return || input !== '') && isGrade(grade)) {
       const { schedule, comesBack } = session.grade(grade);
       setLastOutcome(
-        `"${card.word}": ${comesBack ? 'comes back later in this session' : `next review ${formatInterval(schedule.intervalDays)}`}`,
+        `"${card.word}": ${comesBack ? 'comes back later in this session' : `next review ${formatInterval(daysBetween(new Date(), schedule.dueAt))}`}`,
       );
       setTyped('');
       setPhase('question');
@@ -112,7 +113,7 @@ function SessionSummary({ session, nextDueAt }: { session: ReviewSession; nextDu
   return (
     <Box flexDirection="column">
       {session.reviewed === 0 ? (
-        <Text>Nothing to review. {nextDueAt ? `Next review: ${formatDate(nextDueAt)}.` : 'Add your first words.'}</Text>
+        <Text>Nothing to review. {nextDueAt ? `Next review: ${formatDayLabel(startOfDay(nextDueAt), new Date())}.` : 'Add your first words.'}</Text>
       ) : (
         <>
           <Text color="green" bold>
@@ -123,7 +124,7 @@ function SessionSummary({ session, nextDueAt }: { session: ReviewSession; nextDu
               {GRADE_LABELS[grade].name}: {session.gradeCounts[grade]}
             </Text>
           ))}
-          {nextDueAt && <Text>Next review: {formatDate(nextDueAt)}.</Text>}
+          {nextDueAt && <Text>Next review: {formatDayLabel(startOfDay(nextDueAt), new Date())}.</Text>}
         </>
       )}
       <KeyHints hints={[['Enter', 'menu']]} />

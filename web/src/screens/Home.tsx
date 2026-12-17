@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { startOfDay } from '../../../src/day.ts';
 import { countWords, formatDayLabel } from '../../../src/format.ts';
 import { useDeckState, type Screen } from '../app-state.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
@@ -13,7 +14,7 @@ export function Home() {
   const installApp = useInstallApp();
   const [result, setResult] = useState<Outcome>();
   const now = new Date();
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomorrow = startOfDay(now, 1);
   const stats = store.deckStats(deck.id, now);
 
   const items: MenuItem<Choice>[] = [

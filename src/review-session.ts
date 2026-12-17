@@ -49,7 +49,7 @@ export class ReviewSession {
     this.store.recordReview(card.id, grade, schedule, now);
     this.gradeCounts[grade]++;
 
-    const comesBack = this.queue.requeueIfDueSoon(card, schedule, now);
+    const comesBack = this.queue.requeueIfDueToday(card, schedule, now);
     this.currentCard = this.queue.next();
     return { schedule, comesBack };
   }

@@ -69,6 +69,15 @@ describe('Store', () => {
     expect(store.dueCards(deck.id, now).some((card) => card.id === later.id)).toBe(false);
   });
 
+  it('counts a word as due for the whole day, until 4 a.m.', () => {
+    const dueInTheEvening = { ...scheduler.newSchedule(now), dueAt: new Date(2026, 2, 12, 22) };
+    store.addCard(deck.id, { word: 'noite', translation: 'noc', example: '', pronunciation: '' }, dueInTheEvening);
+    const dueCount = (at: Date) => [store.dueCards(deck.id, at).length, store.deckStats(deck.id, at).dueNow, store.listDecks(at)[0]!.dueCount];
+
+    expect(dueCount(new Date(2026, 2, 12, 3, 59))).toEqual([0, 0, 0]);
+    expect(dueCount(new Date(2026, 2, 12, 4, 0))).toEqual([1, 1, 1]);
+  });
+
   it('records a review together with the new schedule', () => {
     const card = addWord('gato', 'kot');
     const next = scheduler.review(card.schedule, 4, now);
@@ -100,13 +109,14 @@ describe('Store', () => {
     expect(stats.dueNextWeek.reduce((sum, count) => sum + count, 0)).toBe(3);
   });
 
-  it('forecasts reviews per calendar day, counting overdue words today', () => {
+  it('forecasts reviews per day, counting overdue words today', () => {
     const today = new Date(2026, 2, 10, 15, 0);
     const dueAt = (dayOffset: number, hour: number) => new Date(2026, 2, 10 + dayOffset, hour, 0);
     const words: Array<[string, Date]> = [
       ['ontem', dueAt(-3, 9)],
       ['hoje', dueAt(0, 23)],
-      ['amanhã cedo', dueAt(1, 0)],
+      ['hoje à noite', dueAt(1, 3)],
+      ['amanhã cedo', dueAt(1, 4)],
       ['amanhã tarde', dueAt(1, 22)],
       ['depois', dueAt(5, 12)],
       ['muito depois', dueAt(40, 12)],
@@ -116,8 +126,8 @@ describe('Store', () => {
     }
 
     const forecast = store.dueForecast(deck.id, today, 7);
-    expect(forecast.map((day) => day.count)).toEqual([2, 2, 0, 0, 0, 1, 0]);
-    expect(forecast[1]?.date).toEqual(new Date(2026, 2, 11));
+    expect(forecast.map((day) => day.count)).toEqual([3, 2, 0, 0, 0, 1, 0]);
+    expect(forecast[1]?.date).toEqual(new Date(2026, 2, 11, 4));
   });
 
   it('remembers settings', () => {

@@ -15,14 +15,29 @@ describe('FSRS scheduler', () => {
     ]);
   });
 
-  it('brings a forgotten word back within minutes, not days', async () => {
+  it('plans a forgotten word for today again', async () => {
     const scheduler = await createFsrsScheduler();
     const now = new Date('2026-01-01T09:00:00Z');
     const learned = scheduler.review(scheduler.newSchedule(now), 4, now);
     const forgotten = scheduler.review(learned, 0, learned.dueAt);
 
-    const minutesUntilDue = (forgotten.dueAt.getTime() - learned.dueAt.getTime()) / 60_000;
-    expect(minutesUntilDue).toBeLessThanOrEqual(10);
+    expect(forgotten).toMatchObject({ dueAt: learned.dueAt, intervalDays: 0 });
+  });
+
+  it('plans a remembered word for tomorrow at the earliest, in whole days', async () => {
+    const scheduler = await createFsrsScheduler();
+    const now = new Date('2026-01-01T09:00:00Z');
+    for (const grade of [3, 4, 5] as Grade[]) {
+      for (const failures of [[], [0], [1, 0, 2]] as Grade[][]) {
+        let schedule = scheduler.newSchedule(now);
+        for (const failure of failures) schedule = scheduler.review(schedule, failure, now);
+        for (let review = 0; review < 6; review++) {
+          schedule = scheduler.review(schedule, grade, schedule.dueAt);
+          expect(schedule.intervalDays).toBeGreaterThanOrEqual(1);
+          expect(Number.isInteger(schedule.intervalDays)).toBe(true);
+        }
+      }
+    }
   });
 
   it('is deterministic when fuzz is off', async () => {

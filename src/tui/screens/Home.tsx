@@ -1,4 +1,5 @@
 import { Box, useApp, useInput } from 'ink';
+import { startOfDay } from '../../day.ts';
 import { countWords, formatDayLabel } from '../../format.ts';
 import { useDeckState, type Screen } from '../app-context.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
@@ -10,7 +11,7 @@ export function Home() {
   const { store, deck, navigate } = useDeckState();
   const { exit } = useApp();
   const now = new Date();
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomorrow = startOfDay(now, 1);
   const stats = store.deckStats(deck.id, now);
 
   useInput((input, key) => {

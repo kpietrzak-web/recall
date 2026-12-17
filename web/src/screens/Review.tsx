@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { formatDate, formatInterval } from '../../../src/format.ts';
+import { daysBetween, startOfDay } from '../../../src/day.ts';
+import { formatDayLabel, formatInterval } from '../../../src/format.ts';
 import { isSameAnswer, ReviewSession } from '../../../src/review-session.ts';
 import { type Grade, GRADE_LABELS, GRADES, isGrade } from '../../../src/scheduler/index.ts';
 import { useDeckState } from '../app-state.tsx';
@@ -35,7 +36,7 @@ export function Review() {
   function grade(value: Grade) {
     if (!card) return;
     const { schedule, comesBack } = session.grade(value);
-    setLastOutcome(`"${card.word}": ${comesBack ? 'comes back later in this session' : `next review ${formatInterval(schedule.intervalDays)}`}`);
+    setLastOutcome(`"${card.word}": ${comesBack ? 'comes back later in this session' : `next review ${formatInterval(daysBetween(new Date(), schedule.dueAt))}`}`);
     setTyped('');
     setPhase('question');
     refresh();
@@ -124,7 +125,7 @@ function SessionSummary({ session, nextDueAt, onMenu }: { session: ReviewSession
   return (
     <>
       {session.reviewed === 0 ? (
-        <p>Nothing to review. {nextDueAt ? `Next review: ${formatDate(nextDueAt)}.` : 'Add your first words.'}</p>
+        <p>Nothing to review. {nextDueAt ? `Next review: ${formatDayLabel(startOfDay(nextDueAt), new Date())}.` : 'Add your first words.'}</p>
       ) : (
         <>
           <p className="green bold">Done for now! Words reviewed: {session.reviewed}</p>
@@ -133,7 +134,7 @@ function SessionSummary({ session, nextDueAt, onMenu }: { session: ReviewSession
               {GRADE_LABELS[grade].name}: {session.gradeCounts[grade]}
             </p>
           ))}
-          {nextDueAt && <p>Next review: {formatDate(nextDueAt)}.</p>}
+          {nextDueAt && <p>Next review: {formatDayLabel(startOfDay(nextDueAt), new Date())}.</p>}
         </>
       )}
       <KeyHints hints={[['Enter', 'menu', onMenu]]} />

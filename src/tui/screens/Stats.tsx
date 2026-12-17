@@ -1,4 +1,5 @@
 import { Box, Text, useInput } from 'ink';
+import { startOfDay } from '../../day.ts';
 import { formatPercent } from '../../format.ts';
 import { useDeckState } from '../app-context.tsx';
 import { DayBar, useMaxBarWidth } from '../components/DayBar.tsx';
@@ -19,7 +20,7 @@ export function Stats() {
     <Box flexDirection="column">
       <Row label="Words in deck" value={stats.cardCount} />
       <Row label="Not reviewed yet" value={stats.neverReviewed} />
-      <Row label="Due now" value={stats.dueNow} />
+      <Row label="Due today" value={stats.dueNow} />
       <Row label="Reviewed today" value={stats.reviewedToday} />
       <Row
         label="Recalled (30 days)"
@@ -31,7 +32,7 @@ export function Stats() {
         {stats.dueNextWeek.map((count, day) => (
           <DayBar
             key={day}
-            date={new Date(now.getFullYear(), now.getMonth(), now.getDate() + day)}
+            date={startOfDay(now, day)}
             today={now}
             count={count}
             maxBarWidth={maxBarWidth}

@@ -1,3 +1,4 @@
+import { startOfDay } from '../../../src/day.ts';
 import { formatPercent } from '../../../src/format.ts';
 import { useDeckState } from '../app-state.tsx';
 import { DayBar } from '../components/DayBar.tsx';
@@ -18,7 +19,7 @@ export function Stats() {
     <>
       <Row label="Words in deck" value={stats.cardCount} />
       <Row label="Not reviewed yet" value={stats.neverReviewed} />
-      <Row label="Due now" value={stats.dueNow} />
+      <Row label="Due today" value={stats.dueNow} />
       <Row label="Reviewed today" value={stats.reviewedToday} />
       <Row label="Recalled (30 days)" value={stats.recentRecallRate === null ? '—' : formatPercent(stats.recentRecallRate)} />
 
@@ -27,7 +28,7 @@ export function Stats() {
         {stats.dueNextWeek.map((count, day) => (
           <DayBar
             key={day}
-            date={new Date(now.getFullYear(), now.getMonth(), now.getDate() + day)}
+            date={startOfDay(now, day)}
             today={now}
             count={count}
             scale={busiestDay}

@@ -1,5 +1,6 @@
 import { render } from 'ink-testing-library';
 import { afterEach, describe, expect, it } from 'vitest';
+import { startOfDay } from '../src/day.ts';
 import { formatDayLabel } from '../src/format.ts';
 import { loadSchedulers } from '../src/scheduler/index.ts';
 import { openStore } from '../src/node-sqlite.ts';
@@ -112,8 +113,7 @@ describe('interactive app', () => {
 
   it('shows how many words are due on upcoming days', async () => {
     const { store, deck } = storeWithDeck([['olá', 'cześć']]);
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrow = startOfDay(new Date(), 1);
     store.addCard(
       deck.id,
       { word: 'amanhã', translation: 'jutro', example: '', pronunciation: '' },
@@ -122,7 +122,7 @@ describe('interactive app', () => {
 
     const frame = startApp(store, 'forecast').lastFrame() ?? '';
     expect(frame).toContain('Next 7 days: 2 words');
-    for (const day of [new Date(), tomorrow]) {
+    for (const day of [startOfDay(new Date()), tomorrow]) {
       expect(frame).toMatch(new RegExp(`${formatDayLabel(day, new Date())}\\s+■+ 1`));
     }
   });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { daysBetween } from '../../../src/day.ts';
 import { countWords, formatInterval } from '../../../src/format.ts';
 import type { WordFields } from '../../../src/store.ts';
 import { useDeckState } from '../app-state.tsx';
@@ -129,7 +130,7 @@ export function Words() {
     );
   }
 
-  const now = Date.now();
+  const now = new Date();
   return (
     <>
       <p className="dim">
@@ -138,7 +139,7 @@ export function Words() {
       <div className="word-list block" ref={list}>
         {cards.map((card, index) => {
           const isSelected = index === selected;
-          const daysUntilDue = (card.schedule.dueAt.getTime() - now) / 86_400_000;
+          const daysUntilDue = daysBetween(now, card.schedule.dueAt);
           return (
             <div
               key={card.id}

@@ -1,5 +1,6 @@
 import { Box, Text, useInput, useWindowSize } from 'ink';
 import { useState } from 'react';
+import { daysBetween } from '../../day.ts';
 import { countWords, formatInterval } from '../../format.ts';
 import { useDeckState } from '../app-context.tsx';
 import { KeyHints } from '../components/KeyHints.tsx';
@@ -48,7 +49,7 @@ export function Words() {
     );
   }
 
-  const now = Date.now();
+  const now = new Date();
   return (
     <Box flexDirection="column">
       <Text dimColor>
@@ -57,7 +58,7 @@ export function Words() {
       <Box flexDirection="column" marginTop={1}>
         {visible.map((card) => {
           const isSelected = card.id === current?.id;
-          const daysUntilDue = (card.schedule.dueAt.getTime() - now) / 86_400_000;
+          const daysUntilDue = daysBetween(now, card.schedule.dueAt);
           return (
             <Box key={card.id} gap={1}>
               <Text color="cyan">{isSelected ? '❯' : ' '}</Text>

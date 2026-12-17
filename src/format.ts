@@ -1,15 +1,10 @@
 /** Human-friendly wording for intervals, dates and counts. */
 
+/** How far away a day is, given in whole days. */
 export function formatInterval(days: number): string {
-  const minutes = Math.round(days * 24 * 60);
-  if (minutes < 1) return 'right away';
-  if (minutes < 60) return `in ${minutes} min`;
-
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `in ${hours} h`;
-
-  const wholeDays = Math.round(days);
-  if (wholeDays < 31) return `in ${wholeDays} ${pluralize(wholeDays, 'day', 'days')}`;
+  if (days <= 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days < 31) return `in ${days} days`;
 
   const months = Math.round(days / 30.4);
   if (months < 12) return `in ${months} ${pluralize(months, 'month', 'months')}`;
@@ -31,10 +26,6 @@ export function formatDayLabel(date: Date, today: Date): string {
 
 export function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
-}
-
-export function formatDate(date: Date): string {
-  return date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export function pluralize(count: number, one: string, many: string): string {

@@ -17,8 +17,8 @@ function card(word: string): Card {
   };
 }
 
-function minutesFromNow(minutes: number) {
-  return { dueAt: new Date(now.getTime() + minutes * 60_000), intervalDays: minutes / 1440, memory: null };
+function inDays(days: number) {
+  return { dueAt: new Date(now.getTime() + days * 86_400_000), intervalDays: days, memory: null };
 }
 
 describe('ReviewQueue', () => {
@@ -33,7 +33,7 @@ describe('ReviewQueue', () => {
   it('brings a forgotten word back at the end of the session', () => {
     const queue = new ReviewQueue([card('um'), card('dois')]);
     const forgotten = queue.next()!;
-    expect(queue.requeueIfDueSoon(forgotten, minutesFromNow(10), now)).toBe(true);
+    expect(queue.requeueIfDueToday(forgotten, inDays(0), now)).toBe(true);
     expect([queue.next()?.word, queue.next()?.word]).toEqual(['dois', 'um']);
   });
 
@@ -42,7 +42,7 @@ describe('ReviewQueue', () => {
     const queue = new ReviewQueue(words.map(card));
     const forget = () => {
       const shown = queue.next()!;
-      queue.requeueIfDueSoon(shown, minutesFromNow(1), now);
+      queue.requeueIfDueToday(shown, inDays(0), now);
       return shown.word;
     };
 
@@ -59,7 +59,7 @@ describe('ReviewQueue', () => {
   it('shrinks the loop once no words are waiting', () => {
     const queue = new ReviewQueue(Array.from({ length: LOOP_SIZE + 1 }, (_, index) => card(`word ${index + 1}`)));
     const forgotten = queue.next()!;
-    queue.requeueIfDueSoon(forgotten, minutesFromNow(1), now);
+    queue.requeueIfDueToday(forgotten, inDays(0), now);
     const rest = Array.from({ length: LOOP_SIZE + 1 }, () => queue.next()?.word);
     expect(rest[LOOP_SIZE - 1]).toBe('word 1'); // back after 19 others
     expect(rest[LOOP_SIZE]).toBe(`word ${LOOP_SIZE + 1}`);
@@ -68,7 +68,7 @@ describe('ReviewQueue', () => {
 
   it('lets a remembered word go until its next review day', () => {
     const queue = new ReviewQueue([card('um')]);
-    expect(queue.requeueIfDueSoon(queue.next()!, minutesFromNow(3 * 1440), now)).toBe(false);
+    expect(queue.requeueIfDueToday(queue.next()!, inDays(1), now)).toBe(false);
     expect(queue.remaining).toBe(0);
   });
 });
