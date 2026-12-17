@@ -18,6 +18,7 @@ export function Review() {
   const [phase, setPhase] = useState<Phase>('question');
   const [typed, setTyped] = useState('');
   const [lastOutcome, setLastOutcome] = useState<string>();
+  const [finishedBatch, setFinishedBatch] = useState<number>();
 
   const card = session.current;
 
@@ -35,10 +36,11 @@ export function Review() {
 
     const grade = key.return ? ENTER_GRADE : Number(input);
     if ((key.return || input !== '') && isGrade(grade)) {
-      const { schedule, comesBack } = session.grade(grade);
+      const { schedule, comesBack, finishedBatch } = session.grade(grade);
       setLastOutcome(
-        `"${card.word}": ${comesBack ? 'comes back later in this session' : `next review ${formatInterval(schedule.intervalDays)}`}`,
+        `"${card.word}": ${comesBack ? 'comes back later in this batch' : `next review ${formatInterval(schedule.intervalDays)}`}`,
       );
+      setFinishedBatch(finishedBatch);
       setTyped('');
       setPhase('question');
       refresh();
@@ -52,9 +54,15 @@ export function Review() {
   return (
     <Box flexDirection="column">
       {lastOutcome && <Text dimColor>→ {lastOutcome}</Text>}
+      {finishedBatch && (
+        <Text color="green">
+          ✓ Batch {finishedBatch} of {session.batchCount} done. A good moment for a break.
+        </Text>
+      )}
       <Box marginY={1} flexDirection="column">
         <Text dimColor>
           Word {session.reviewed + 1} · {session.remaining} left
+          {session.batchCount > 1 && ` · batch ${session.batchNumber} of ${session.batchCount}`}
         </Text>
         <Text bold color="yellow">
           {card.word}
